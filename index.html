@@ -3,20 +3,21 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<meta name="theme-color" content="#635bdb">
-<title>NEXORA — Study & Summarize</title>
+<meta name="theme-color" content="#05070b">\n<link rel="icon" type="image/svg+xml" href="favicon.svg">
+<title>LAXIVO — Study & Summarize</title>
 <style>
 :root{
-  --bg:#f6f7fb;--surface:#fff;--surface2:#f0f1f7;--text:#171827;--muted:#6b6e7d;
-  --border:#e1e3ec;--accent:#635bdb;--accent2:#5148c8;--shadow:0 14px 40px rgba(28,30,55,.10);
+  --bg:#f4f8ff;--surface:#ffffff;--surface2:#eaf2fc;--text:#111d30;--muted:#5c6b82;
+  --border:#d7e3f2;--accent:#087fe8;--accent2:#0568c7;--shadow:0 14px 40px rgba(10,75,145,.10);
   --danger:#c73b52;--success:#218653;--radius:22px;
 }
 *{box-sizing:border-box}
 html,body{margin:0;min-height:100%;font-family:Inter,system-ui,-apple-system,Segoe UI,Roboto,Arial,sans-serif;background:var(--bg);color:var(--text)}
 body{transition:background .2s,color .2s}
 body[data-theme="dark"]{
- --bg:#0b0d13;--surface:#151923;--surface2:#1c2130;--text:#f4f5fb;--muted:#a7adbd;
- --border:#2b3040;--accent:#8178ff;--accent2:#7067ef;--shadow:0 14px 40px rgba(0,0,0,.32);
+ --bg:#05070b;--surface:#0b111b;--surface2:#111c2b;--text:#edf6ff;--muted:#9eafc5;
+ --border:#203047;--accent:#20b9ff;--accent2:#0788e8;--shadow:0 18px 48px rgba(0,0,0,.42);
+ color-scheme:dark;
 }
 button,input,textarea,select{font:inherit}
 button{cursor:pointer}
@@ -29,7 +30,7 @@ button{cursor:pointer}
 .btn.danger{color:var(--danger)}
 .btn:disabled{opacity:.55;cursor:not-allowed}
 input,textarea,select{width:100%;border:1px solid var(--border);background:var(--surface);color:var(--text);border-radius:13px;padding:12px 13px;outline:none}
-input:focus,textarea:focus,select:focus{border-color:var(--accent);box-shadow:0 0 0 3px rgba(99,91,219,.12)}
+input:focus,textarea:focus,select:focus{border-color:var(--accent);box-shadow:0 0 0 3px rgba(0,157,255,.14)}
 textarea{resize:vertical;min-height:130px}
 label.field{display:block;font-weight:800;font-size:14px;margin:0 0 14px}
 label.field>span{display:block;margin:0 0 7px}
@@ -58,7 +59,7 @@ label.field>span{display:block;margin:0 0 7px}
 .page-title{margin:0 0 6px;font-size:32px;letter-spacing:-1px}.page-sub{margin:0 0 22px;color:var(--muted)}
 .appnav{position:fixed;z-index:50;left:50%;bottom:12px;transform:translateX(-50%);width:min(760px,calc(100% - 20px));background:color-mix(in srgb,var(--surface) 96%,transparent);border:1px solid var(--border);box-shadow:var(--shadow);border-radius:20px;padding:7px;display:grid;grid-template-columns:repeat(7,1fr);gap:3px}
 .appnav button{border:0;background:transparent;color:var(--muted);border-radius:14px;padding:9px 5px;font-size:11px;font-weight:900}
-.appnav button.active{background:rgba(99,91,219,.15);color:var(--accent)}
+.appnav button.active{background:rgba(0,157,255,.13);color:var(--accent)}
 .navemoji{display:block;font-size:19px;line-height:1.1;margin-bottom:3px}
 .welcome{display:flex;justify-content:space-between;align-items:center;gap:20px;padding:24px;margin-bottom:18px}
 .welcome h2{font-size:32px;margin:4px 0}.welcome-actions{display:flex;gap:8px;flex-wrap:wrap}
@@ -69,7 +70,7 @@ label.field>span{display:block;margin:0 0 7px}
 .task{display:flex;gap:12px;align-items:flex-start;padding:15px 0;border-bottom:1px solid var(--border)}.task:last-child{border-bottom:0}.task input{width:19px;height:19px;margin-top:3px;accent-color:var(--accent)}.task.done .task-title{text-decoration:line-through;color:var(--muted)}
 .progressbar{height:10px;background:var(--surface2);border-radius:99px;overflow:hidden}.progressbar>i{display:block;height:100%;background:var(--accent);width:0;transition:width .2s}
 .day-grid{display:grid;grid-template-columns:repeat(2,1fr);gap:12px}.day{padding:18px}.day h3{margin:0 0 12px}.slot{padding:9px 0;border-top:1px solid var(--border);font-size:14px}
-.roadmap{display:grid;gap:12px}.road{display:flex;gap:15px;padding:19px}.road-num{width:38px;height:38px;border-radius:12px;background:rgba(99,91,219,.14);color:var(--accent);display:grid;place-items:center;font-weight:950;flex:none}
+.roadmap{display:grid;gap:12px}.road{display:flex;gap:15px;padding:19px}.road-num{width:38px;height:38px;border-radius:12px;background:rgba(0,157,255,.13);color:var(--accent);display:grid;place-items:center;font-weight:950;flex:none}
 .study-grid{display:grid;grid-template-columns:1fr 1fr;gap:18px}.study-card{padding:22px}.timer{text-align:center;font-size:66px;font-weight:950;letter-spacing:-3px;margin:12px 0}.timer-controls{display:flex;gap:8px;flex-wrap:wrap}.timer-controls .btn{flex:1}.preset{display:flex;gap:7px;flex-wrap:wrap;margin:12px 0}.preset button{padding:8px 11px}
 .question-box{margin-top:14px}.question{padding:17px 0;border-bottom:1px solid var(--border)}.question b{display:block;margin-bottom:8px}.answer{margin-top:8px;padding:10px;border-radius:10px;background:var(--surface2)}
 .profile-grid{display:grid;grid-template-columns:.8fr 1.2fr;gap:18px}.profile-card{padding:22px}.profile-row{display:flex;justify-content:space-between;gap:20px;padding:12px 0;border-bottom:1px solid var(--border)}.profile-row span{color:var(--muted)}.profile-row b{text-align:right}
@@ -121,15 +122,41 @@ body[data-theme="dark"] .study-modal{background:rgba(3,5,12,.94)}
 .task-open{display:block;width:100%;text-align:left;border:0;background:transparent;color:inherit;cursor:pointer;padding:0}
 .test-option{display:block;padding:9px;border:1px solid var(--border);border-radius:10px;margin-top:7px;cursor:pointer}
 .test-option input{margin-right:7px}
+
+/* LAXIVO brand polish — restrained blue/cyan on deep black */
+.brand{display:flex;align-items:center;gap:10px;font-size:22px;letter-spacing:1.2px;color:var(--text);text-decoration:none}
+.brand-mark{width:34px;height:34px;flex:none;filter:drop-shadow(0 0 8px rgba(0,174,255,.22))}
+.brand-name{font-weight:900;letter-spacing:1.5px;background:linear-gradient(100deg,#f0fbff 0%,#75eaff 38%,#3b9eff 75%,#b2aaff 100%);-webkit-background-clip:text;background-clip:text;color:transparent}
+:root .brand-name{background-image:linear-gradient(100deg,#142a48 0%,#087fe8 52%,#06a9d8 100%)}
+body[data-theme="dark"] .brand-name{background-image:linear-gradient(100deg,#f2fbff 0%,#8cecff 42%,#46aaff 78%,#b6aaff 100%)}
+body[data-theme="dark"] .topbar{background:rgba(5,7,11,.86);border-bottom-color:#18283a}
+body[data-theme="dark"] .card{background:linear-gradient(145deg,rgba(12,19,30,.98),rgba(8,13,21,.98));border-color:#1b2b40}
+body[data-theme="dark"] .hero{position:relative}
+body[data-theme="dark"] .hero:before{content:"";position:absolute;inset:22px 5% auto;height:320px;pointer-events:none;z-index:-1;background:radial-gradient(ellipse at 50% 30%,rgba(0,135,255,.15),transparent 65%)}
+body[data-theme="dark"] .kicker{color:#55d9ff}
+body[data-theme="dark"] .hero h1 span{background:linear-gradient(100deg,#8cecff,#3ca7ff 65%,#a9a0ff);-webkit-background-clip:text;background-clip:text;color:transparent}
+body[data-theme="dark"] .btn.primary{background:linear-gradient(135deg,#078de9,#0870d5);border-color:#1599f0;box-shadow:0 7px 22px rgba(0,137,255,.16)}
+body[data-theme="dark"] .btn.primary:hover{background:linear-gradient(135deg,#16b7f3,#087fe8)}
+body[data-theme="dark"] .appnav{background:rgba(8,13,21,.94);border-color:#203047;backdrop-filter:blur(22px)}
+body[data-theme="dark"] .appnav button.active{background:rgba(22,167,255,.13);color:#62dfff}
+body[data-theme="dark"] .goal .eyebrow,body[data-theme="dark"] .road-num{color:#57d9ff}
+body[data-theme="dark"] .road-num{background:rgba(20,160,255,.13)}
+body[data-theme="dark"] .progressbar>i{background:linear-gradient(90deg,#078de9,#36dcff)}
+body[data-theme="dark"] input:focus,body[data-theme="dark"] textarea:focus,body[data-theme="dark"] select:focus{border-color:#27baff;box-shadow:0 0 0 3px rgba(39,186,255,.14)}
+body[data-theme="dark"] .notice{background:rgba(20,151,230,.10);border:1px solid rgba(45,166,240,.15)}
+body[data-theme="dark"] .choice,body[data-theme="dark"] .welcome,body[data-theme="dark"] .goal{border-color:#1e3148}
+body[data-theme="dark"] .iconbtn{background:#0c1420;border-color:#203047}
+body[data-theme="dark"] .page-title{color:#f2f8ff}
+@media(max-width:560px){.brand{font-size:19px;gap:8px}.brand-mark{width:30px;height:30px}}
 </style>
 </head>
-<body data-theme="light">
+<body data-theme="dark">
 <div id="toast" class="toast"></div>
 
 <!-- PUBLIC LANDING -->
 <div id="landing">
 <header class="topbar"><div class="container inner">
-  <div class="brand">NEX<span>ORA</span></div>
+  <div class="brand"><svg class="brand-mark" viewBox="0 0 64 64" aria-hidden="true"><path d="M5 21 32 7 59 21 32 35Z" fill="#071a43" stroke="url(#brandCap)" stroke-width="3" stroke-linejoin="round"/><path d="M13 27v9c10 7 28 7 38 0v-9L32 37Z" fill="#07132d" stroke="url(#brandCap)" stroke-width="2.5"/><path d="M8 47Q21 37 32 49Q43 37 56 47L56 57Q43 47 32 58Q21 47 8 57Z" fill="#07162d" stroke="url(#brandBook)" stroke-width="2.5" stroke-linejoin="round"/><path d="M32 47V58" stroke="#8cfaff" stroke-width="2"/><defs><linearGradient id="brandCap" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#47f2ff"/><stop offset=".55" stop-color="#087bff"/><stop offset="1" stop-color="#5b4cff"/></linearGradient><linearGradient id="brandBook" x1="0" y1="0" x2="0" y2="1"><stop stop-color="#8cfaff"/><stop offset="1" stop-color="#554cff"/></linearGradient></defs></svg><span class="brand-name">LAXIVO</span></div>
   <div class="top-actions"><button class="iconbtn" onclick="toggleTheme()" aria-label="theme">🌓</button><button class="btn" onclick="openAuth('login')">Sign in</button></div>
 </div></header>
 <main class="landing">
@@ -154,7 +181,7 @@ body[data-theme="dark"] .study-modal{background:rgba(3,5,12,.94)}
 <!-- APP -->
 <div id="app" class="app hidden">
 <header class="topbar"><div class="container inner">
- <div class="brand">NEX<span>ORA</span></div>
+ <div class="brand"><svg class="brand-mark" viewBox="0 0 64 64" aria-hidden="true"><path d="M5 21 32 7 59 21 32 35Z" fill="#071a43" stroke="url(#brandCap)" stroke-width="3" stroke-linejoin="round"/><path d="M13 27v9c10 7 28 7 38 0v-9L32 37Z" fill="#07132d" stroke="url(#brandCap)" stroke-width="2.5"/><path d="M8 47Q21 37 32 49Q43 37 56 47L56 57Q43 47 32 58Q21 47 8 57Z" fill="#07162d" stroke="url(#brandBook)" stroke-width="2.5" stroke-linejoin="round"/><path d="M32 47V58" stroke="#8cfaff" stroke-width="2"/><defs><linearGradient id="brandCap" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#47f2ff"/><stop offset=".55" stop-color="#087bff"/><stop offset="1" stop-color="#5b4cff"/></linearGradient><linearGradient id="brandBook" x1="0" y1="0" x2="0" y2="1"><stop stop-color="#8cfaff"/><stop offset="1" stop-color="#554cff"/></linearGradient></defs></svg><span class="brand-name">LAXIVO</span></div>
  <div class="top-actions"><span id="appUser" class="muted small"></span><button class="iconbtn" onclick="toggleTheme()">🌓</button><button class="iconbtn" onclick="go('settings')">⚙️</button></div>
 </div></header>
 <main class="container app-main">
@@ -175,7 +202,7 @@ body[data-theme="dark"] .study-modal{background:rgba(3,5,12,.94)}
 
 <!-- TODAY -->
 <section id="page-today" class="page">
- <h1 class="page-title">Today</h1><p class="page-sub">Open each task to study the lesson, see an example, solve practice questions and then complete the session. <span class="muted small">NEXORA V10</span></p>
+ <h1 class="page-title">Today</h1><p class="page-sub">Open each task to study the lesson, see an example, solve practice questions and then complete the session. <span class="muted small">LAXIVO V10</span></p>
  <div class="section-grid"><div class="section-card card"><h3>Today's tasks</h3><div id="todayTasks"></div></div><div class="section-card card"><h3>Progress</h3><div class="progressbar"><i id="todayProgress"></i></div><p id="todayProgressText" class="muted small"></p><div class="notice">Progress tests follow your selected exam/board. Board papers are subject-wise, and after each paper you can choose when to take the next paper.</div></div></div>
 </section>
 
@@ -213,7 +240,7 @@ body[data-theme="dark"] .study-modal{background:rgba(3,5,12,.94)}
 <!-- SETTINGS -->
 <section id="page-settings" class="page">
  <h1 class="page-title">Settings</h1><p class="page-sub">Control the app without changing your study data by accident.</p>
- <div class="settings-grid"><div class="settings-card card"><h3>Appearance</h3><p class="muted">Choose how NEXORA looks on this device.</p><div style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn" onclick="setTheme('light')">☀️ Light</button><button class="btn" onclick="setTheme('dark')">🌙 Dark</button><button class="btn" onclick="setTheme('system')">📱 System</button></div></div><div class="settings-card card"><h3>Data & Backup</h3><div class="notice"><b>⚠️ Your data stays in this browser on this device.</b><br>It is not stored on a NEXORA server. If browser data is cleared or you change devices, your data may be lost. Export a backup regularly and keep it somewhere safe.</div><p class="muted">Download a copy of your NEXORA profile and study data, or restore a backup on this device.</p><div style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn primary" onclick="exportBackup()">⬇️ Download backup</button><label class="btn" style="display:inline-flex;align-items:center;gap:6px">⬆️ Restore backup<input type="file" accept="application/json,.json" hidden onchange="importBackup(event)"></label><button class="btn danger" onclick="resetAllData()">Reset local data</button></div></div></div>
+ <div class="settings-grid"><div class="settings-card card"><h3>Appearance</h3><p class="muted">Choose how LAXIVO looks on this device.</p><div style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn" onclick="setTheme('light')">☀️ Light</button><button class="btn" onclick="setTheme('dark')">🌙 Dark</button><button class="btn" onclick="setTheme('system')">📱 System</button></div></div><div class="settings-card card"><h3>Data & Backup</h3><div class="notice"><b>⚠️ Your data stays in this browser on this device.</b><br>It is not stored on a LAXIVO server. If browser data is cleared or you change devices, your data may be lost. Export a backup regularly and keep it somewhere safe.</div><p class="muted">Download a copy of your LAXIVO profile and study data, or restore a backup on this device.</p><div style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn primary" onclick="exportBackup()">⬇️ Download backup</button><label class="btn" style="display:inline-flex;align-items:center;gap:6px">⬆️ Restore backup<input type="file" accept="application/json,.json" hidden onchange="importBackup(event)"></label><button class="btn danger" onclick="resetAllData()">Reset local data</button></div></div></div>
 </section>
 </main>
 <nav class="appnav" aria-label="main navigation">
@@ -228,7 +255,7 @@ body[data-theme="dark"] .study-modal{background:rgba(3,5,12,.94)}
 </div>
 
 <!-- AUTH MODAL -->
-<div id="authModal" class="modal"><div class="modalbox"><div class="modalhead"><h2 id="authTitle">Sign in to NEXORA</h2><button class="close" onclick="closeModal('authModal')">×</button></div><div class="notice" style="margin-top:12px"><b>⚠️ Important: Your data is stored only in this browser on this device.</b><br>It is not uploaded to a NEXORA server. Clearing browser data, changing browser or switching devices may remove or leave your data behind. Use Backup & Restore in Settings to keep a copy.</div><div id="authError" class="error"></div><div id="localProfileChoices"></div><label class="field" id="nameField"><span>Name</span><input id="authName" placeholder="Your name"></label><label class="field"><span>Email (optional for local profile)</span><input id="authEmail" type="email" placeholder="you@example.com"></label><label class="field"><span>Password (legacy accounts only)</span><input id="authPassword" type="password" placeholder="At least 6 characters"></label><button id="authSubmit" class="btn primary" style="width:100%" onclick="submitAuth()">Open with email + password</button><button class="btn" style="width:100%;margin-top:8px" onclick="continueOnDevice()">Continue on this device — no password</button><button id="authSwitch" class="btn ghost" style="width:100%;margin-top:8px" onclick="toggleAuth()">Create a new local profile</button></div></div>
+<div id="authModal" class="modal"><div class="modalbox"><div class="modalhead"><h2 id="authTitle">Sign in to LAXIVO</h2><button class="close" onclick="closeModal('authModal')">×</button></div><div class="notice" style="margin-top:12px"><b>⚠️ Important: Your data is stored only in this browser on this device.</b><br>It is not uploaded to a LAXIVO server. Clearing browser data, changing browser or switching devices may remove or leave your data behind. Use Backup & Restore in Settings to keep a copy.</div><div id="authError" class="error"></div><div id="localProfileChoices"></div><label class="field" id="nameField"><span>Name</span><input id="authName" placeholder="Your name"></label><label class="field"><span>Email (optional for local profile)</span><input id="authEmail" type="email" placeholder="you@example.com"></label><label class="field"><span>Password (legacy accounts only)</span><input id="authPassword" type="password" placeholder="At least 6 characters"></label><button id="authSubmit" class="btn primary" style="width:100%" onclick="submitAuth()">Open with email + password</button><button class="btn" style="width:100%;margin-top:8px" onclick="continueOnDevice()">Continue on this device — no password</button><button id="authSwitch" class="btn ghost" style="width:100%;margin-top:8px" onclick="toggleAuth()">Create a new local profile</button></div></div>
 
 <!-- STUDENT MODAL -->
 <div id="studentModal" class="modal"><div class="modalbox"><div class="modalhead"><h2>Student Setup</h2><button class="close" onclick="closeModal('studentModal')">×</button></div><p class="muted">Fill this once. You can edit it later from Profile.</p><div id="studentError" class="error"></div>
@@ -262,7 +289,7 @@ body[data-theme="dark"] .study-modal{background:rgba(3,5,12,.94)}
 "use strict";
 const $=id=>document.getElementById(id);
 const DB_KEY="nexora_db_v6";
-let state=loadState();
+let state=loadState(); if(state.theme==="system")state.theme="dark";
 let authMode="login";
 let sumMode="text";
 let timerSec=1500,timerInitial=1500,timerId=null;
@@ -298,7 +325,7 @@ function summarize(){
 }
 
 function openAuth(mode){
- authMode=mode;$("authTitle").textContent=mode==="login"?"Open a saved NEXORA profile":"Create a NEXORA profile on this device";
+ authMode=mode;$("authTitle").textContent=mode==="login"?"Open a saved LAXIVO profile":"Create a LAXIVO profile on this device";
  $("authSubmit").textContent=mode==="login"?"Open with email + password":"Create local profile";
  $("nameField").classList.toggle("hidden",mode==="login");
  $("authPassword").closest("label").classList.toggle("hidden",mode==="signup");
@@ -329,7 +356,7 @@ function continueOnDevice(){
   $("localProfileChoices").innerHTML=keys.map(k=>'<button class="btn" style="width:100%;margin:0 0 8px;text-align:left" onclick="openSavedLocalProfile('+JSON.stringify(k).replace(/</g,'\\u003c')+')">👤 '+esc(state.users[k].name||"Student")+(state.users[k].email?' · '+esc(state.users[k].email):' · Local profile')+'</button>').join('');
   return;
  }
- const name=$("authName").value.trim()||"NEXORA Student";
+ const name=$("authName").value.trim()||"LAXIVO Student";
  const key="device-"+Date.now();
  state.users[key]={name,email:"",localOnly:true,plan:"Free",data:{tasks:{},notes:[],doubts:[],history:[],questions:[]}};
  state.current=key;saveState();closeModal("authModal");enterApp();toast("Local profile created on this device.");
@@ -770,7 +797,7 @@ function pcmRichDetails(subject,topic){
   ["Create one numerical problem from "+topic+" and solve it using the standard method.","Self-check: verify units, signs and the final value."]
  ];
  return {
-  title:topic+" — Detailed NEXORA Lesson",
+  title:topic+" — Detailed LAXIVO Lesson",
   concept:subject+" • "+topic+"\n\nCore areas:\n• "+core.join("\n• "),
   formulas:fs,
   example:examples.join("\n\n"),
@@ -892,7 +919,7 @@ Object.keys(pcmSupplementBank).forEach(subject=>{
 // Expose the chapter bank to the Today lesson renderer.
 window.nexoraPCMContent = pcmDetailedBank;
 window.nexoraPCMContent=pcmDetailedBank;
-Object.keys(pcmDetailedBank).forEach(subject=>{knowledgeBank[subject]=knowledgeBank[subject]||{};Object.keys(pcmDetailedBank[subject]).forEach(topic=>{const x=pcmDetailedBank[subject][topic];knowledgeBank[subject][topic]={title:topic+' — NEXORA Lesson',concept:x.c,formulas:x.f,example:x.e.map((v,i)=>'Worked example '+String.fromCharCode(65+i)+': '+v[0]+' → '+v[1]).join('\n\n'),practice:x.q,commonMistakes:['Write the given data before choosing a formula.','Check units, signs and conditions.','After solving, verify the final answer.'],revision:x.f,testTopics:[topic],detailLevel:'chapter-specific'};});});
+Object.keys(pcmDetailedBank).forEach(subject=>{knowledgeBank[subject]=knowledgeBank[subject]||{};Object.keys(pcmDetailedBank[subject]).forEach(topic=>{const x=pcmDetailedBank[subject][topic];knowledgeBank[subject][topic]={title:topic+' — LAXIVO Lesson',concept:x.c,formulas:x.f,example:x.e.map((v,i)=>'Worked example '+String.fromCharCode(65+i)+': '+v[0]+' → '+v[1]).join('\n\n'),practice:x.q,commonMistakes:['Write the given data before choosing a formula.','Check units, signs and conditions.','After solving, verify the final answer.'],revision:x.f,testTopics:[topic],detailLevel:'chapter-specific'};});});
 <!-- NEXORA_PCM_DETAILED_END -->
 <!-- NEXORA_COMPETITIVE_DETAILED_START -->
 /* NEXORA — bulk competitive-exam course map
