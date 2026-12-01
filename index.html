@@ -289,7 +289,7 @@ body[data-theme="dark"] .page-title{color:#f2f8ff}
 "use strict";
 const $=id=>document.getElementById(id);
 const DB_KEY="nexora_db_v6";
-let state=loadState(); if(state.theme==="system")state.theme="dark";
+let state=loadState(); if(!state.theme||state.theme==="system")state.theme="dark";
 let authMode="login";
 let sumMode="text";
 let timerSec=1500,timerInitial=1500,timerId=null;
