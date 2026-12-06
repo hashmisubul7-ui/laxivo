@@ -435,7 +435,7 @@ function go(page){
  document.querySelectorAll(".page").forEach(x=>x.classList.remove("active"));
  $("page-"+page).classList.add("active");
  document.querySelectorAll(".appnav button").forEach(x=>x.classList.remove("active"));
- $("nav-"+page).classList.add("active");
+ const navButton=$("nav-"+page);if(navButton)navButton.classList.add("active");
  renderPage(page);window.scrollTo({top:0,behavior:"smooth"});
 }
 function renderAll(){renderHome();renderToday();renderTimetable();renderRoadmap();renderStudy();renderProfile()}
@@ -448,6 +448,7 @@ function renderPage(p){
   if(p==="summarizer")renderSummarizerPage();
   if(p==="study")renderStudy();
   if(p==="profile")renderProfile();
+  if(p==="plans")renderPlans();
  }catch(err){
   console.error("NEXORA render error",err);
   const target=$("page-"+p); if(target) target.dataset.renderError="true";
