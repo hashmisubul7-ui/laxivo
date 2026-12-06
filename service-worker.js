@@ -1,5 +1,5 @@
-const CACHE_NAME = "laxivo-shell-v1";
-const APP_SHELL = ["/laxivo/", "/laxivo/index.html", "/laxivo/manifest.json", "/laxivo/pwa-icon.svg"];
+const CACHE_NAME = "laxivo-shell-v2";
+const APP_SHELL = ["/laxivo/", "/laxivo/index.html", "/laxivo/manifest.json", "/laxivo/laxivo-favicon-96.png"];
 
 self.addEventListener("install", event => {
   event.waitUntil(
