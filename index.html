@@ -58,7 +58,7 @@ label.field>span{display:block;margin:0 0 7px}
 .app-main{padding:28px 0}
 .page{display:none}.page.active{display:block}
 .page-title{margin:0 0 6px;font-size:32px;letter-spacing:-1px}.page-sub{margin:0 0 22px;color:var(--muted)}
-.appnav{position:fixed;z-index:50;left:50%;bottom:12px;transform:translateX(-50%);width:min(760px,calc(100% - 20px));background:color-mix(in srgb,var(--surface) 96%,transparent);border:1px solid var(--border);box-shadow:var(--shadow);border-radius:20px;padding:7px;display:grid;grid-template-columns:repeat(7,1fr);gap:3px}
+.appnav{position:fixed;z-index:50;left:50%;bottom:12px;transform:translateX(-50%);width:min(760px,calc(100% - 20px));background:color-mix(in srgb,var(--surface) 96%,transparent);border:1px solid var(--border);box-shadow:var(--shadow);border-radius:20px;padding:7px;display:grid;grid-template-columns:repeat(8,1fr);gap:3px}
 .appnav button{border:0;background:transparent;color:var(--muted);border-radius:14px;padding:9px 5px;font-size:11px;font-weight:900}
 .appnav button.active{background:rgba(0,157,255,.13);color:var(--accent)}
 .navemoji{display:block;font-size:19px;line-height:1.1;margin-bottom:3px}
@@ -221,6 +221,18 @@ body[data-theme="dark"] .page-title{color:#f2f8ff}
  <div id="history" class="card section-card" style="margin-top:18px"></div>
 </section>
 
+<!-- SUMMARIZER -->
+<section id="page-summarizer" class="page">
+ <h1 class="page-title">Summarizer</h1>
+ <p class="page-sub">Turn long text into short, readable key points.</p>
+ <div class="summarizer card" style="margin:0;max-width:none">
+  <div class="tabs"><button class="btn primary" id="appTextTab" onclick="setAppSumMode('text')">Text</button><button class="btn" id="appUrlTab" onclick="setAppSumMode('url')">URL</button></div>
+  <textarea id="appSumInput" placeholder="Paste a long article or text here..."></textarea>
+  <div style="display:grid;grid-template-columns:1fr auto;gap:10px;margin-top:10px"><select id="appSumLength"><option value="short">Short</option><option value="medium">Medium</option><option value="long">Long</option></select><button class="btn primary" onclick="appSummarize()">Summarize</button></div>
+  <div id="appSumResult" class="result hidden"></div>
+ </div>
+</section>
+
 <!-- STUDY -->
 <section id="page-study" class="page">
  <h1 class="page-title">Study</h1><p class="page-sub">Focus, ask doubts, save notes and practice questions.</p>
@@ -249,7 +261,8 @@ body[data-theme="dark"] .page-title{color:#f2f8ff}
  <button id="nav-today" onclick="go('today')"><span class="navemoji">✅</span>Today</button>
  <button id="nav-timetable" onclick="go('timetable')"><span class="navemoji">📅</span>Timetable</button>
  <button id="nav-roadmap" onclick="go('roadmap')"><span class="navemoji">🗺️</span>Roadmap</button>
- <button id="nav-study" onclick="go('study')"><span class="navemoji">🧠</span>Study</button>
+ <button id="nav-summarizer" onclick="go('summarizer')"><span class="navemoji">🧠</span>Summarizer</button>
+ <button id="nav-study" onclick="go('study')"><span class="navemoji">📚</span>Study</button>
  <button id="nav-profile" onclick="go('profile')"><span class="navemoji">👤</span>Profile</button>
  <button id="nav-settings" onclick="go('settings')"><span class="navemoji">⚙️</span>Settings</button>
 </nav>
@@ -312,6 +325,27 @@ function getThemeActual(){let t=state.theme;if(t==="system")return matchMedia("(
 function setTheme(t){state.theme=t;saveState();document.body.dataset.theme=getThemeActual();toast("Theme: "+getThemeActual())}
 matchMedia("(prefers-color-scheme: dark)").addEventListener?.("change",()=>{if(state.theme==="system")document.body.dataset.theme=getThemeActual()});
 document.body.dataset.theme=getThemeActual();
+
+function renderSummarizerPage(){
+ $("appSumInput").focus({preventScroll:true});
+}
+let appSumMode="text";
+function setAppSumMode(m){
+ appSumMode=m;
+ $("appTextTab").classList.toggle("primary",m==="text");
+ $("appUrlTab").classList.toggle("primary",m==="url");
+ $("appSumInput").placeholder=m==="url"?"Paste an article URL here...":"Paste a long article or text here...";
+}
+function appSummarize(){
+ const text=$("appSumInput").value.trim();
+ if(!text){toast("Paste some text first.");return}
+ if(appSumMode==="url"){toast("URL extraction needs a backend. Paste the article text for this offline version.");return}
+ const sentences=text.replace(/\s+/g," ").match(/[^.!?]+[.!?]+/g)||[text];
+ const ratio={short:.22,medium:.45,long:.68}[$("appSumLength").value]||.45;
+ const n=Math.max(1,Math.ceil(sentences.length*ratio));
+ $("appSumResult").textContent=sentences.slice(0,n).map(x=>"• "+x.trim()).join("\n");
+ $("appSumResult").classList.remove("hidden");
+}
 
 function showSummarizer(){$("summarizer").classList.remove("hidden");$("sumInput").focus()}
 function setSumMode(m){sumMode=m;$("textTab").classList.toggle("primary",m==="text");$("urlTab").classList.toggle("primary",m==="url");$("sumInput").placeholder=m==="url"?"Paste an article URL here...":"Paste a long article or text here..."}
@@ -394,6 +428,7 @@ function renderPage(p){
   if(p==="today")renderToday();
   if(p==="timetable")renderTimetable();
   if(p==="roadmap")renderRoadmap();
+  if(p==="summarizer")renderSummarizerPage();
   if(p==="study")renderStudy();
   if(p==="profile")renderProfile();
  }catch(err){
