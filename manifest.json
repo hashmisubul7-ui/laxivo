@@ -11,16 +11,10 @@
   "theme_color": "#05070b",
   "icons": [
     {
-      "src": "pwa-icon.svg",
-      "sizes": "any",
-      "type": "image/svg+xml",
+      "src": "laxivo-favicon-96.png",
+      "sizes": "96x96",
+      "type": "image/png",
       "purpose": "any"
-    },
-    {
-      "src": "pwa-icon.svg",
-      "sizes": "any",
-      "type": "image/svg+xml",
-      "purpose": "maskable"
     }
   ]
 }
