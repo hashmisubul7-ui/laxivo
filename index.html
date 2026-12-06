@@ -250,7 +250,21 @@ body[data-theme="dark"] .page-title{color:#f2f8ff}
 <!-- PROFILE -->
 <section id="page-profile" class="page">
  <h1 class="page-title">Profile</h1><p class="page-sub">Your saved student information. Edit it anytime.</p>
+ <div class="card section-card" style="margin-bottom:18px"><div style="display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap"><div><div class="eyebrow">MY PLAN</div><h3 id="profilePlanName" style="margin:5px 0">Free Plan</h3><p id="profilePlanInfo" class="muted small" style="margin:0">You are currently using LAXIVO Free.</p></div><button class="btn primary" onclick="go('plans')">View Plans</button></div></div>
  <div class="profile-grid"><div class="profile-card card"><h3>Account</h3><div id="accountRows"></div><div style="display:flex;gap:8px;margin-top:15px;flex-wrap:wrap"><button class="btn primary" onclick="openStudent()">Edit Student Profile</button><button class="btn danger" onclick="logout()">Log out</button></div></div><div class="profile-card card"><h3>Study profile</h3><div id="profileRows"></div></div></div>
+</section>
+
+
+<!-- PLANS -->
+<section id="page-plans" class="page">
+ <h1 class="page-title">Plans & Pricing</h1><p class="page-sub">Choose the LAXIVO experience that matches your learning needs.</p>
+ <div class="card section-card" style="margin-bottom:16px"><div class="eyebrow">YOUR CURRENT PLAN</div><h2 style="margin:6px 0">LAXIVO Free</h2><p class="muted">Start learning with useful daily limits. You can explore Pro whenever you need more.</p></div>
+ <div class="section-grid">
+  <div class="card section-card"><div class="eyebrow">FREE</div><h2 style="margin:6px 0">₹0</h2><p class="muted small">For everyday learning</p><div class="profile-row"><span>Normal summaries</span><b>3 / day</b></div><div class="profile-row"><span>Ad-supported summaries</span><b>2 / day</b></div><div class="profile-row"><span>Doubts (text + photo combined)</span><b>3 total</b></div></div>
+  <div class="card section-card" style="border:1px solid rgba(0,170,255,.4)"><div class="eyebrow">LAXIVO PRO</div><h2 style="margin:6px 0">More learning capacity</h2><p class="muted small">For students who need more daily usage.</p><div class="profile-row"><span>Summaries</span><b>50 / day</b></div><div class="profile-row"><span>Doubts (text + photo combined)</span><b>60 / day</b></div><div class="profile-row"><span>Ad-supported summaries</span><b>No ads planned</b></div><p class="muted small" style="margin-top:14px">These are planned Pro allowances; they are not active until the backend is connected.</p></div>
+ </div>
+ <div class="card section-card" style="margin-top:16px"><h3>Choose your Pro duration</h3><p class="muted small">One-time duration options. Automatic renewal is not planned.</p><div class="profile-row"><span>1 month</span><b>₹49</b></div><div class="profile-row"><span>3 months</span><b>₹139</b></div><div class="profile-row"><span>6 months</span><b>₹259</b></div><div class="profile-row"><span>1 year</span><b>₹499</b></div><div class="profile-row"><span>Until selected exam date</span><b>₹1,499</b></div><div class="notice" style="margin-top:14px"><b>Payments are not active yet.</b><br>This is a plan preview. Checkout, payment verification and Pro activation will be added after the backend and guardian-supervised payment setup are ready.</div><button class="btn primary" style="margin-top:14px" onclick="showPlanNotice()">Choose Pro — Coming Soon</button></div>
+ <div class="card section-card" style="margin-top:16px"><h3>First-time learner trial</h3><p class="muted">Planned: 7 days of Pro access for first-time account creation, with no card details and no automatic billing. Trial tracking will require the backend before it can be offered reliably.</p></div>
 </section>
 
 <!-- SETTINGS -->
@@ -1740,6 +1754,8 @@ function saveStudent(){
  const oldProfile=current()?.profile||{}; const completedChapters=$("completedChapters").value.split(",").map(x=>x.trim()).filter(Boolean); const u=current();u.profile={type:college?"college":"school",board,className:college?"College":$("classSel").value,streamKey,stream,goalKey:g,goalText,target:$("targetPercent").value,customGoal:$("customGoal").value,examKey,exam,time:$("studyTime").value,level:$("level").value,strong:$("strong").value.trim(),weak:$("weak").value.trim(),pastWork:$("pastWork").value.trim(),subjects:subs,syllabusStatus:$("syllabusStatus").value,currentSubject:$("currentSubject").value.trim(),currentTopic:$("currentTopic").value.trim(),completedChapters:completedChapters,goalDone:false,planStart:(oldProfile.planStart||new Date().toISOString()),studyDay:(oldProfile.studyDay||1),cycleCount:(oldProfile.cycleCount||0)};
  saveState();closeModal("studentModal");renderAll();toast("Profile saved — timetable, roadmap and tasks updated.");go("home");
 }
+function renderPlans(){const u=current();const name=String(u?.plan||"Free");const heading=document.querySelector("#page-plans .section-card h2");if(heading)heading.textContent=name==="Free"?"LAXIVO Free":"LAXIVO "+name;}
+function showPlanNotice(){toast("Pro checkout is coming soon. No payment has been taken and no plan has been activated.");}
 function renderProfile(){
  const u=current(),p=profile();if(!u)return;
  $("accountRows").innerHTML=`<div class="profile-row"><span>Name</span><b>${esc(u.name)}</b></div><div class="profile-row"><span>Account</span><b>${u.localOnly||!u.email?"Local device profile":esc(u.email)}</b></div><div class="profile-row"><span>Plan</span><b>${esc(u.plan||"Free")}</b></div>`;
