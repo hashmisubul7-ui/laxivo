@@ -1,0 +1,26 @@
+{
+  "name": "LAXIVO — Study & Summarize",
+  "short_name": "LAXIVO",
+  "description": "Your personal study space: lessons, timetable, roadmap and summarizer.",
+  "id": "/laxivo/",
+  "start_url": "/laxivo/",
+  "scope": "/laxivo/",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#05070b",
+  "theme_color": "#05070b",
+  "icons": [
+    {
+      "src": "pwa-icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any"
+    },
+    {
+      "src": "pwa-icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "maskable"
+    }
+  ]
+}
