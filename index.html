@@ -2051,20 +2051,68 @@ window.addEventListener("click",e=>{if(e.target.classList.contains("modal"))e.ta
   }
 
   function openRealSession(id){
-    const t=taskMap[id];if(!t)return;
+    const t=taskMap[id];
+    if(!t)return;
     window._activeTask=t;
-    const title=document.getElementById('sessionTitle'),meta=document.getElementById('sessionMeta'),body=document.getElementById('sessionBody'),modal=document.getElementById('studySessionModal');
+    const title=document.getElementById('sessionTitle');
+    const meta=document.getElementById('sessionMeta');
+    const body=document.getElementById('sessionBody');
+    const modal=document.getElementById('studySessionModal');
     if(!title||!meta||!body||!modal)return;
-    modal.style.removeProperty("display");modal.style.display="flex";modal.setAttribute("aria-hidden","false");modal.classList.add("open");modal.scrollTop=0;const modalBox=modal.querySelector(".study-modal-box");if(modalBox)modalBox.scrollTop=0;
-    // Resolve again at click time so stale task objects cannot keep an old placeholder lesson.\n    const fresh=lesson(t.subject,t.topic);\n    if(fresh&&fresh.detailLevel==='chapter-specific')t.lesson=fresh;\n    const l=t.lesson||{};
-    title.textContent=t.title;
-    meta.textContent='Day '+dayNow()+' • '+t.meta;
-    const formulas=(l.formulas||[]).map(x=>'<div style="padding:7px 0;border-bottom:1px solid var(--border)">• '+esc(x)+'</div>').join('')||'<div class="muted">This topic has no formula list in the built-in bank yet. Check your chapter notes and record the exact formula and symbol meanings here.</div>';
-    const examples=esc(l.example||'No worked example available.').replace(/\n/g,'<br>');
-    const practice=(l.practice||[]).map((x,i)=>'<div class="practice-q"><b>'+(i+1)+'. '+esc(x[0])+'</b><input id="practice_'+i+'" type="text" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="Write your answer"><button class="btn" style="margin-top:7px" onclick="checkPractice('+i+')">Check</button><div id="practiceResult_'+i+'" class="muted small" style="margin-top:6px"></div></div>').join('');
-    body.innerHTML='<div class="lesson-block"><h3>1. Learn / Concept</h3><p>'+esc(l.concept||'')+'</p></div><div class="lesson-block"><h3>2. Key points & formulas</h3>'+formulas+'</div><div class="lesson-block"><h3>3. Worked examples</h3><p>'+examples+'</p></div><div class="lesson-block"><h3>4. Practice</h3>'+practice+'</div><div class="lesson-block"><h3>5. Quick revision</h3>'+((l.revision||[]).map(x=>'<div>• '+esc(x)+'</div>').join('')||'<div class="muted">Review the formulas and mistakes above.</div>')+'</div><div class="notice">Finish the lesson and check every practice question before completing the session. This completion is what advances Today progress.</div><div class="session-actions"><button class="btn primary" onclick="completeStudyTask()">✓ Complete study session</button><button class="btn" onclick="setTimer('+Math.min(180,Math.max(10,t.minutes||25))+')">⏱ Start focus timer</button></div>';
+
+    // Resolve the selected chapter again when it is opened.
+    let l=null;
+    try{l=lesson(t.subject,t.topic)}catch(error){console.error('LAXIVO lesson lookup failed:',error)}
+    if(!l)l=t.lesson||{};
+
+    title.textContent=t.title||l.title||'Study Lesson';
+    meta.textContent='Day '+dayNow()+' • '+(t.meta||t.topic||'');
+    modal.style.removeProperty('display');
+    modal.style.display='flex';
+    modal.setAttribute('aria-hidden','false');
+    modal.classList.add('open');
+    modal.scrollTop=0;
+    const modalBox=modal.querySelector('.study-modal-box');
+    if(modalBox)modalBox.scrollTop=0;
+
+    // Lesson banks have legacy formats: some use arrays, others use strings.
+    // Normalize every section before rendering so one unexpected field cannot
+    // stop the entire lesson body from appearing.
+    const list=value=>Array.isArray(value)?value:(value===undefined||value===null||value===''?[]:[value]);
+    const formulas=list(l.formulas).map(x=>typeof x==='string'?x:String(x??''));
+    const examplesRaw=l.example??l.examples??'No worked example has been added to this chapter yet.';
+    const examples=Array.isArray(examplesRaw)
+      ?examples.map((x,i)=>Array.isArray(x)?('Example '+(i+1)+': '+String(x[0]??'')+' → '+String(x[1]??'')):String(x??'')).join('\n\n')
+      :String(examplesRaw);
+    const practice=list(l.practice).map(x=>Array.isArray(x)?x:[String(x??''),'']);
+    const revision=list(l.revision).map(x=>String(x??''));
+    const formulaHtml=formulas.length
+      ?formulas.map(x=>'<div style="padding:7px 0;border-bottom:1px solid var(--border)">• '+esc(x)+'</div>').join('')
+      :'<div class="muted">No formula list has been added for this chapter yet.</div>';
+    const practiceHtml=practice.length
+      ?practice.map((x,i)=>'<div class="practice-q"><b>'+(i+1)+'. '+esc(x[0]??'Practice question')+'</b><input id="practice_'+i+'" type="text" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="Write your answer"><button class="btn" style="margin-top:7px" onclick="checkPractice('+i+')">Check</button><div id="practiceResult_'+i+'" class="muted small" style="margin-top:6px"></div></div>').join('')
+      :'<p class="muted">Practice questions for this chapter are being prepared.</p>';
+    const revisionHtml=revision.length
+      ?revision.map(x=>'<div>• '+esc(x)+'</div>').join('')
+      :'<div class="muted">Review the concepts and worked examples above.</div>';
+
+    try{
+      body.innerHTML=
+        '<div class="lesson-block"><h3>1. Learn / Concept</h3><p>'+esc(l.concept||l.c||'Lesson content for this chapter is not available yet.')+'</p></div>'+
+        '<div class="lesson-block"><h3>2. Key points &amp; formulas</h3>'+formulaHtml+'</div>'+
+        '<div class="lesson-block"><h3>3. Worked examples</h3><p>'+esc(examples).replace(/\n/g,'<br>')+'</p></div>'+
+        '<div class="lesson-block"><h3>4. Practice</h3>'+practiceHtml+'</div>'+
+        '<div class="lesson-block"><h3>5. Quick revision</h3>'+revisionHtml+'</div>'+
+        '<div class="notice">Finish the lesson and check every practice question before completing the session. This completion is what advances Today progress.</div>'+
+        '<div class="session-actions"><button class="btn primary" onclick="completeStudyTask()">✓ Complete study session</button><button class="btn" onclick="setTimer('+Math.min(180,Math.max(10,t.minutes||25))+')">⏱ Start focus timer</button></div>';
+      if(!body.children.length)throw new Error('Lesson body did not render');
+    }catch(error){
+      console.error('LAXIVO lesson render failed:',error);
+      body.innerHTML='<div class="lesson-block"><h3>Lesson display error</h3><p>We could not display this lesson correctly. Please go back and reopen it. The error has been logged for diagnosis.</p><p class="muted small">'+esc(error&&error.message?error.message:String(error))+'</p></div>';
+    }
     modal.classList.add('open');
   }
+
 
   function install(){
     const box=document.getElementById('todayTasks');
