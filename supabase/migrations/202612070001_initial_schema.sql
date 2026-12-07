@@ -129,6 +129,14 @@ create table if not exists public.subscriptions (
 create index if not exists subscriptions_user_status_idx
   on public.subscriptions(user_id, status);
 
+-- A one-time trial claim is recorded separately so later subscription rows
+-- cannot accidentally grant another trial to the same account.
+create table if not exists public.trial_claims (
+  user_id uuid primary key references auth.users(id) on delete cascade,
+  claimed_at timestamptz not null default now(),
+  trial_ends_at timestamptz not null
+);
+
 create table if not exists public.payment_events (
   id uuid primary key default gen_random_uuid(),
   provider text not null,
@@ -190,8 +198,24 @@ begin
   values (new.id, coalesce(new.raw_user_meta_data ->> 'display_name', ''))
   on conflict (id) do nothing;
 
-  insert into public.subscriptions (user_id, plan_code, status)
-  values (new.id, 'free', 'active');
+  -- Grant the first account-created trial once per auth user.
+  insert into public.trial_claims (user_id, claimed_at, trial_ends_at)
+  values (new.id, now(), now() + interval '7 days')
+  on conflict (user_id) do nothing;
+
+  if found then
+    insert into public.subscriptions (
+      user_id, plan_code, status, trial_started_at, trial_ends_at,
+      current_period_start, current_period_end
+    )
+    values (
+      new.id, 'pro', 'trialing', now(), now() + interval '7 days',
+      now(), now() + interval '7 days'
+    );
+  else
+    insert into public.subscriptions (user_id, plan_code, status)
+    values (new.id, 'free', 'active');
+  end if;
 
   return new;
 end;
@@ -212,6 +236,7 @@ alter table public.lesson_attempts enable row level security;
 alter table public.study_sessions enable row level security;
 alter table public.daily_usage enable row level security;
 alter table public.subscriptions enable row level security;
+alter table public.trial_claims enable row level security;
 alter table public.payment_events enable row level security;
 alter table public.doubt_records enable row level security;
 
@@ -291,6 +316,10 @@ for select to authenticated using (auth.uid() = user_id);
 
 drop policy if exists "subscriptions_read_own" on public.subscriptions;
 create policy "subscriptions_read_own" on public.subscriptions
+for select to authenticated using (auth.uid() = user_id);
+
+drop policy if exists "trial_claims_read_own" on public.trial_claims;
+create policy "trial_claims_read_own" on public.trial_claims
 for select to authenticated using (auth.uid() = user_id);
 
 drop policy if exists "doubts_read_own" on public.doubt_records;
