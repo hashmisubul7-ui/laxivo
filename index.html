@@ -1849,41 +1849,48 @@ window.addEventListener("click",e=>{if(e.target.classList.contains("modal"))e.ta
   }
 
   function pcmLesson(subject,topic){
-    const subjectName=({math:"Mathematics",maths:"Mathematics",mathematics:"Mathematics",physics:"Physics",chemistry:"Chemistry"})[key(subject)]||subject;
-    const bank=pcm()[subjectName];
-    if(!bank)return null;
+    const subjectName=({math:"Mathematics",maths:"Mathematics",mathematics:"Mathematics",physics:"Physics",chemistry:"Chemistry"})[key(subject)]||String(subject||"").trim();
+    const all=pcm();
+    const subjectKey=Object.keys(all).find(name=>key(name)===key(subjectName)||key(name)===key(subject));
+    const bank=subjectKey?all[subjectKey]:null;
     const topicAliases={
       Physics:{"Newton's Laws":"Laws of Motion","Newton's Laws of Motion":"Laws of Motion","Motion in a Straight Line":"Kinematics","Units and Measurements":"Units & Measurements","Work Energy and Power":"Work, Energy & Power"},
       Chemistry:{"Thermodynamics":"Chemical Thermodynamics","Some Basic Concepts in Chemistry":"Some Basic Concepts of Chemistry","Structure of Atom":"Atomic Structure"},
       Mathematics:{"Trigonometric Functions":"Trigonometry","Sets":"Sets, Relations and Functions","Relations and Functions":"Sets, Relations and Functions"}
     };
     const aliases=topicAliases[subjectName]||{};
-    const canonical=aliases[String(topic)]||topic;
-    const canonicalKey=key(canonical);
-    let actual=Object.keys(bank).find(t=>key(t)===canonicalKey);
-    // Only allow fuzzy matching when the shorter key is substantial; this keeps
-    // short topics like "Sets" from accidentally matching an unrelated chapter.
-    if(!actual&&canonicalKey.length>=10)actual=Object.keys(bank).find(t=>key(t).includes(canonicalKey)||canonicalKey.includes(key(t)));
-    if(!actual)return null;
-    const x=bank[actual];
+    const alias=aliases[String(topic||"").trim()]||topic;
+    const wanted=key(alias);
+    let actual=bank?Object.keys(bank).find(t=>key(t)===wanted):null;
+    if(!actual&&bank&&wanted.length>=6)actual=Object.keys(bank).find(t=>key(t).includes(wanted)||wanted.includes(key(t)));
+    // A few older profile records store the short subject label "Maths" or "Math".
+    // Search the expanded lesson bank as a second source using the same normalisation.
+    let x=actual&&bank?bank[actual]:null;
+    if(!x){
+      try{
+        const kb=typeof knowledgeBank!=="undefined"?knowledgeBank:{};
+        const kbSubject=Object.keys(kb).find(name=>key(name)===key(subjectName)||key(name)===key(subject));
+        const kbBank=kbSubject?kb[kbSubject]:null;
+        const kbTopic=kbBank?Object.keys(kbBank).find(t=>key(t)===wanted)||(wanted.length>=6?Object.keys(kbBank).find(t=>key(t).includes(wanted)||wanted.includes(key(t))):null):null;
+        if(kbTopic){x=kbBank[kbTopic];actual=kbTopic;}
+      }catch(e){}
+    }
     if(!x)return null;
-    // Support both the compact PCM bank shape (c/f/e/q) and knowledgeBank's
-    // expanded shape (concept/formulas/example/practice).
-    const concept=x.c||x.concept||'';
+    const concept=x.c||x.concept||"";
     const formulas=Array.isArray(x.f)?x.f:(Array.isArray(x.formulas)?x.formulas:[]);
-    const examples=Array.isArray(x.e)?x.e.map((v,i)=>'Worked example '+String.fromCharCode(65+i)+': '+v[0]+' → '+v[1]).join('\n\n'):(x.example||'');
+    const examples=Array.isArray(x.e)?x.e.map((v,i)=>"Worked example "+String.fromCharCode(65+i)+": "+v[0]+" → "+v[1]).join("\n\n"):(x.example||"");
     const practice=Array.isArray(x.q)?x.q:(Array.isArray(x.practice)?x.practice:[]);
     if(!concept||!practice.length)return null;
     return {
-      title:actual+' — NEXORA Lesson',
+      title:actual+" — LAXIVO Lesson",
       concept,
       formulas,
       example:examples,
       practice,
-      commonMistakes:x.commonMistakes||['Write the given data before choosing a formula.','Check units, signs and conditions.','After solving, verify the final answer.'],
+      commonMistakes:x.commonMistakes||["Write the given data before choosing a formula.","Check units, signs and conditions.","After solving, verify the final answer."],
       revision:Array.isArray(x.revision)?x.revision:formulas,
       testTopics:[actual],
-      detailLevel:'chapter-specific'
+      detailLevel:"chapter-specific"
     };
   }
 
