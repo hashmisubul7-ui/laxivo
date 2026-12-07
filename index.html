@@ -1849,48 +1849,74 @@ window.addEventListener("click",e=>{if(e.target.classList.contains("modal"))e.ta
   }
 
   function pcmLesson(subject,topic){
-    const subjectName=({math:"Mathematics",maths:"Mathematics",mathematics:"Mathematics",physics:"Physics",chemistry:"Chemistry"})[key(subject)]||String(subject||"").trim();
-    const all=pcm();
-    const subjectKey=Object.keys(all).find(name=>key(name)===key(subjectName)||key(name)===key(subject));
-    const bank=subjectKey?all[subjectKey]:null;
-    const topicAliases={
-      Physics:{"Newton's Laws":"Laws of Motion","Newton's Laws of Motion":"Laws of Motion","Motion in a Straight Line":"Kinematics","Units and Measurements":"Units & Measurements","Work Energy and Power":"Work, Energy & Power"},
-      Chemistry:{"Thermodynamics":"Chemical Thermodynamics","Some Basic Concepts in Chemistry":"Some Basic Concepts of Chemistry","Structure of Atom":"Atomic Structure"},
-      Mathematics:{"Trigonometric Functions":"Trigonometry","Sets":"Sets, Relations and Functions","Relations and Functions":"Sets, Relations and Functions"}
+    const norm=v=>String(v||'').toLowerCase()
+      .replace(/&/g,' and ')
+      .replace(/\band\b/g,' ')
+      .replace(/[^a-z0-9]+/g,' ')
+      .trim()
+      .replace(/\s+/g,' ');
+    const subjectNorm=norm(subject);
+    const subjectAliases={
+      physics:['physics'],
+      chemistry:['chemistry'],
+      mathematics:['mathematics','maths','math']
     };
-    const aliases=topicAliases[subjectName]||{};
-    const alias=aliases[String(topic||"").trim()]||topic;
-    const wanted=key(alias);
-    let actual=bank?Object.keys(bank).find(t=>key(t)===wanted):null;
-    if(!actual&&bank&&wanted.length>=6)actual=Object.keys(bank).find(t=>key(t).includes(wanted)||wanted.includes(key(t)));
-    // A few older profile records store the short subject label "Maths" or "Math".
-    // Search the expanded lesson bank as a second source using the same normalisation.
-    let x=actual&&bank?bank[actual]:null;
-    if(!x){
-      try{
-        const kb=typeof knowledgeBank!=="undefined"?knowledgeBank:{};
-        const kbSubject=Object.keys(kb).find(name=>key(name)===key(subjectName)||key(name)===key(subject));
-        const kbBank=kbSubject?kb[kbSubject]:null;
-        const kbTopic=kbBank?Object.keys(kbBank).find(t=>key(t)===wanted)||(wanted.length>=6?Object.keys(kbBank).find(t=>key(t).includes(wanted)||wanted.includes(key(t))):null):null;
-        if(kbTopic){x=kbBank[kbTopic];actual=kbTopic;}
-      }catch(e){}
+    const canonical=subjectNorm.includes('phys')?'Physics':
+      subjectNorm.includes('chem')?'Chemistry':
+      (subjectNorm.includes('math')?'Mathematics':String(subject||'').trim());
+    const candidates=[];
+    try{if(window.nexoraPCMContent)candidates.push(window.nexoraPCMContent)}catch(e){}
+    try{if(typeof pcmDetailedBank!=='undefined'&&pcmDetailedBank)candidates.push(pcmDetailedBank)}catch(e){}
+    try{if(typeof pcmSupplementBank!=='undefined'&&pcmSupplementBank)candidates.push(pcmSupplementBank)}catch(e){}
+    try{if(typeof knowledgeBank!=='undefined'&&knowledgeBank)candidates.push(knowledgeBank)}catch(e){}
+    let item=null,actualTopic=String(topic||'').trim(),sourceSubject=canonical;
+    const aliases={
+      "newtons laws":"Laws of Motion",
+      "newtons laws of motion":"Laws of Motion",
+      "motion in a straight line":"Kinematics",
+      "units and measurements":"Units & Measurements",
+      "work energy and power":"Work, Energy & Power",
+      "thermodynamics":"Chemical Thermodynamics",
+      "some basic concepts in chemistry":"Some Basic Concepts of Chemistry",
+      "structure of atom":"Atomic Structure",
+      "sets":"Sets, Relations and Functions",
+      "relations and functions":"Sets, Relations and Functions",
+      "sets relations and functions":"Sets, Relations and Functions",
+      "trigonometric functions":"Trigonometry"
+    };
+    const wantedRaw=norm(topic);
+    const wanted=norm(aliases[wantedRaw]||topic);
+    for(const data of candidates){
+      if(!data||typeof data!=='object')continue;
+      const subKey=Object.keys(data).find(k=>{
+        const n=norm(k);
+        return n===norm(canonical)||(canonical==='Mathematics'&&['math','maths'].includes(n));
+      });
+      if(!subKey)continue;
+      const bank=data[subKey];
+      if(!bank||typeof bank!=='object')continue;
+      const keys=Object.keys(bank);
+      const found=keys.find(k=>norm(k)===wanted)
+        ||keys.find(k=>norm(k)===norm(aliases[wanted]||''))
+        ||keys.find(k=>wanted.length>=6&&(norm(k).includes(wanted)||wanted.includes(norm(k))));
+      if(found&&bank[found]){item=bank[found];actualTopic=found;sourceSubject=subKey;break;}
     }
-    if(!x)return null;
-    const concept=x.c||x.concept||"";
-    const formulas=Array.isArray(x.f)?x.f:(Array.isArray(x.formulas)?x.formulas:[]);
-    const examples=Array.isArray(x.e)?x.e.map((v,i)=>"Worked example "+String.fromCharCode(65+i)+": "+v[0]+" → "+v[1]).join("\n\n"):(x.example||"");
-    const practice=Array.isArray(x.q)?x.q:(Array.isArray(x.practice)?x.practice:[]);
-    if(!concept||!practice.length)return null;
+    if(!item)return null;
+    const concept=item.c||item.concept||'';
+    const formulas=Array.isArray(item.f)?item.f:(Array.isArray(item.formulas)?item.formulas:[]);
+    const examples=Array.isArray(item.e)
+      ?item.e.map((v,i)=>'Worked example '+String.fromCharCode(65+i)+': '+v[0]+' → '+v[1]).join('\\n\\n')
+      :(item.example||'');
+    const practice=Array.isArray(item.q)?item.q:(Array.isArray(item.practice)?item.practice:[]);
+    if(!concept.trim()||!practice.length)return null;
     return {
-      title:actual+" — LAXIVO Lesson",
-      concept,
-      formulas,
-      example:examples,
-      practice,
-      commonMistakes:x.commonMistakes||["Write the given data before choosing a formula.","Check units, signs and conditions.","After solving, verify the final answer."],
-      revision:Array.isArray(x.revision)?x.revision:formulas,
-      testTopics:[actual],
-      detailLevel:"chapter-specific"
+      title:actualTopic+' — LAXIVO Lesson',
+      concept,formulas,example:examples,practice,
+      commonMistakes:item.commonMistakes||['Write the given data before choosing a formula.','Check units, signs and conditions.','After solving, verify the final answer.'],
+      revision:Array.isArray(item.revision)?item.revision:formulas,
+      testTopics:[actualTopic],
+      detailLevel:'chapter-specific',
+      sourceSubject
     };
   }
 
@@ -2030,7 +2056,7 @@ window.addEventListener("click",e=>{if(e.target.classList.contains("modal"))e.ta
     const title=document.getElementById('sessionTitle'),meta=document.getElementById('sessionMeta'),body=document.getElementById('sessionBody'),modal=document.getElementById('studySessionModal');
     if(!title||!meta||!body||!modal)return;
     modal.style.removeProperty("display");modal.style.display="flex";modal.setAttribute("aria-hidden","false");modal.classList.add("open");modal.scrollTop=0;const modalBox=modal.querySelector(".study-modal-box");if(modalBox)modalBox.scrollTop=0;
-    const l=t.lesson||{};
+    // Resolve again at click time so stale task objects cannot keep an old placeholder lesson.\n    const fresh=lesson(t.subject,t.topic);\n    if(fresh&&fresh.detailLevel==='chapter-specific')t.lesson=fresh;\n    const l=t.lesson||{};
     title.textContent=t.title;
     meta.textContent='Day '+dayNow()+' • '+t.meta;
     const formulas=(l.formulas||[]).map(x=>'<div style="padding:7px 0;border-bottom:1px solid var(--border)">• '+esc(x)+'</div>').join('')||'<div class="muted">This topic has no formula list in the built-in bank yet. Check your chapter notes and record the exact formula and symbol meanings here.</div>';
