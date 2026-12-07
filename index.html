@@ -1948,12 +1948,50 @@ window.addEventListener("click",e=>{if(e.target.classList.contains("modal"))e.ta
 
   function lesson(subject,topic){
     const p=getProfile();
-    // Prefer the chapter-specific compact PCM bank. The expanded knowledgeBank
-    // may contain an older generic outline for the same chapter; choosing it
-    // first caused Today to hide the real worked examples and practice set.
-    let l=pcmLesson(subject,topic);
-    // Retain the expanded bank as a compatibility fallback for chapters that
-    // are not yet present in the compact chapter-specific bank.
+    let l=null;
+
+    // Primary source: the raw chapter-specific lesson bank exported by the
+    // main app script. Do not mistake generated study outlines for real lessons.
+    try{
+      const rawBank=window.nexoraPCMContent||{};
+      const norm=v=>String(v||'').toLowerCase().replace(/&/g,' and ').replace(/\band\b/g,' ').replace(/[^a-z0-9]+/g,' ').trim().replace(/\s+/g,' ');
+      const sub=norm(subject);
+      const canonical=sub.includes('phys')?'Physics':sub.includes('chem')?'Chemistry':sub.includes('math')?'Mathematics':String(subject||'');
+      const subKey=Object.keys(rawBank).find(k=>norm(k)===norm(canonical));
+      const chapters=subKey?rawBank[subKey]:null;
+      const aliases={
+        'some basic concepts in chemistry':'Some Basic Concepts of Chemistry',
+        'sets relations and functions':'Sets, Relations and Functions',
+        'units and measurements':'Units & Measurements',
+        'work energy and power':'Work, Energy & Power',
+        'newtons laws':'Laws of Motion',
+        'newtons laws of motion':'Laws of Motion',
+        'motion in a straight line':'Kinematics',
+        'structure of atom':'Atomic Structure',
+        'trigonometric functions':'Trigonometry'
+      };
+      const wanted=norm(aliases[norm(topic)]||topic);
+      const chapterKey=chapters&&Object.keys(chapters).find(k=>norm(k)===wanted);
+      const item=chapterKey&&chapters[chapterKey];
+      if(item&&typeof item.c==='string'&&item.c.trim()&&Array.isArray(item.q)&&item.q.length){
+        l={
+          title:chapterKey+' — LAXIVO Lesson',
+          concept:item.c,
+          formulas:Array.isArray(item.f)?item.f:[],
+          example:Array.isArray(item.e)?item.e.map((v,i)=>'Worked example '+String.fromCharCode(65+i)+': '+String(v[0]??'')+' → '+String(v[1]??'')).join('\n\n'):'',
+          practice:item.q,
+          commonMistakes:item.commonMistakes||['Write the given data before choosing a formula.','Check units, signs and conditions.','Verify the final answer.'],
+          revision:Array.isArray(item.revision)?item.revision:(Array.isArray(item.f)?item.f:[]),
+          testTopics:[chapterKey],
+          detailLevel:'chapter-specific'
+        };
+      }
+    }catch(error){console.error('LAXIVO raw chapter lookup failed:',error)}
+
+    // Compatibility resolver for other chapter banks.
+    if(!l){try{l=pcmLesson(subject,topic)}catch(error){console.error('LAXIVO PCM resolver failed:',error)}}
+
+    // Use the expanded knowledge bank only when it contains genuine lesson text.
     if(!l){
       try{
         const subjectName=({math:'Mathematics',maths:'Mathematics',mathematics:'Mathematics',physics:'Physics',chemistry:'Chemistry'})[key(subject)]||subject;
@@ -1962,25 +2000,28 @@ window.addEventListener("click",e=>{if(e.target.classList.contains("modal"))e.ta
         const matched=Object.keys(kb).find(t=>key(t)===wanted)||Object.keys(kb).find(t=>wanted.length>=8&&(key(t).includes(wanted)||wanted.includes(key(t))));
         if(matched){
           const x=kb[matched];
-          if(x&&x.concept&&Array.isArray(x.practice)&&x.practice.length)l=Object.assign({},x,{title:x.title||matched+' — NEXORA Lesson',testTopics:[matched],detailLevel:'chapter-specific'});
+          const concept=String(x&&x.concept||'');
+          const isPlaceholder=/does not yet have a verified chapter-specific lesson|study it actively/i.test(concept);
+          if(x&&!isPlaceholder&&concept.trim()&&Array.isArray(x.practice)&&x.practice.length){
+            l=Object.assign({},x,{title:x.title||matched+' — LAXIVO Lesson',testTopics:[matched],detailLevel:'chapter-specific'});
+          }
         }
-      }catch(e){}
+      }catch(error){console.error('LAXIVO expanded lesson lookup failed:',error)}
     }
-    if(!l)l=competitiveLesson(subject,topic);
+
     if(!l){
-      try{l=typeof lessonForTopic==='function'?lessonForTopic(subject,topic):null}catch(e){}
+      l={
+        title:topic+' — Guided Study Session',
+        concept:'A verified chapter-specific lesson is not available for this topic yet. This session is not a substitute for complete chapter notes.',
+        formulas:[],
+        example:'No worked example has been added for this chapter yet.',
+        practice:[['Write the key definition or principle for '+topic+'.','self-check']],
+        commonMistakes:[],
+        revision:[],
+        testTopics:[topic],
+        detailLevel:'guided-outline-not-full-chapter-content'
+      };
     }
-    if(!l)l={
-      title:topic+' — Guided Study Session',
-      concept:'This topic does not yet have a verified chapter-specific lesson in the built-in content bank.\n\nStudy it actively: (1) write the definition or main principle, (2) identify the conditions where it applies, (3) note every symbol and unit if a formula is involved, and (4) work through one example from your course material. Do not treat this outline as a substitute for the missing chapter notes.',
-      formulas:['Formula card: copy the exact formula from your course material.','For each symbol, write its meaning and SI unit.','Check the formula dimensions and the conditions under which it applies.'],
-      example:'Worked-example task: write the given values → identify the required quantity → choose the relevant rule from your course notes → substitute values with units → check the answer.',
-      practice:[['Write the key definition or principle for '+topic+'.','self-check'],['Write one formula or rule used in '+topic+' and explain each symbol.','self-check'],['Solve one representative question from your current course material on '+topic+'.','self-check'],['Write one common mistake to avoid in '+topic+'.','self-check']],
-      commonMistakes:['Do not memorise a formula without understanding its symbols and conditions.','Keep units consistent during calculations.','Check whether your result is reasonable.'],
-      revision:['Recall the definition without looking at notes.','Reproduce the relevant formula and explain every symbol.','Review the example and correct any mistakes.'],
-      testTopics:[topic],
-      detailLevel:'guided-outline-not-full-chapter-content'
-    };
     if(p&&(p.syllabusStatus==='complete'||p.syllabusStatus==='practice_only')){
       l=Object.assign({},l,{title:l.title+' — Practice',concept:'Your syllabus is marked complete. This session focuses on active recall, application, practice and mistake review.\n\n'+l.concept});
     }
