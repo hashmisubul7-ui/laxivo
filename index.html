@@ -1905,7 +1905,7 @@ window.addEventListener("click",e=>{if(e.target.classList.contains("modal"))e.ta
     const concept=item.c||item.concept||'';
     const formulas=Array.isArray(item.f)?item.f:(Array.isArray(item.formulas)?item.formulas:[]);
     const examples=Array.isArray(item.e)
-      ?item.e.map((v,i)=>'Worked example '+String.fromCharCode(65+i)+': '+v[0]+' → '+v[1]).join('\\n\\n')
+      ?item.e.map((v,i)=>'Worked example '+String.fromCharCode(65+i)+': '+v[0]+' → '+v[1]).join("\\n\\n")
       :(item.example||'');
     const practice=Array.isArray(item.q)?item.q:(Array.isArray(item.practice)?item.practice:[]);
     if(!concept.trim()||!practice.length)return null;
