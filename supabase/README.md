@@ -8,7 +8,7 @@ This folder is the initial Supabase/PostgreSQL backend foundation for LAXIVO.
 - Flexible curriculum → subject → chapter → lesson content structure
 - Student lesson progress, attempts, and study sessions
 - Daily usage counters
-- Subscription/trial records
+- Subscription records and a one-time 7-day Pro trial claim on first account creation
 - Private doubt-image storage bucket
 - Row Level Security policies for student-owned records
 
@@ -33,4 +33,4 @@ This is a database schema foundation only. It does **not** create a live Supabas
 5. Connect Today, Progress, tests, timetable, and doubt records.
 6. Add payments only after guardian-led merchant/payment-gateway setup and end-to-end testing.
 
-The database uses Row Level Security. Client users can read published lessons and only their own progress. Subscription and usage records are intentionally not writable by the client; trusted server code must enforce them.
+The database uses Row Level Security. Client users can read published lessons and only their own progress. A first-time account receives a seven-day Pro trial record at signup, with a separate one-time claim record. Subscription and usage records are intentionally not writable by the client; trusted server code must enforce trial expiry, quotas, and subscription changes. This migration does not yet implement the server-side enforcement layer or trial countdown UI.
