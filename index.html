@@ -287,7 +287,7 @@ body[data-theme="dark"] .page-title{color:#f2f8ff}
 </div>
 
 <!-- AUTH MODAL -->
-<div id="authModal" class="modal"><div class="modalbox"><div class="modalhead"><h2 id="authTitle">Sign in to LAXIVO</h2><button class="close" onclick="closeModal('authModal')">×</button></div><div class="notice" style="margin-top:12px"><b>⚠️ Important: Your data is stored only in this browser on this device.</b><br>It is not uploaded to a LAXIVO server. Clearing browser data, changing browser or switching devices may remove or leave your data behind. Use Backup & Restore in Settings to keep a copy.</div><div id="authError" class="error"></div><div id="localProfileChoices"></div><label class="field" id="nameField"><span>Name</span><input id="authName" placeholder="Your name"></label><label class="field"><span>Email (optional for local profile)</span><input id="authEmail" type="email" placeholder="you@example.com"></label><label class="field"><span>Password (legacy accounts only)</span><input id="authPassword" type="password" placeholder="At least 6 characters"></label><button id="authSubmit" class="btn primary" style="width:100%" onclick="submitAuth()">Open with email + password</button><button class="btn" style="width:100%;margin-top:8px" onclick="continueOnDevice()">Continue on this device — no password</button><button id="authSwitch" class="btn ghost" style="width:100%;margin-top:8px" onclick="toggleAuth()">Create a new local profile</button></div></div>
+<div id="authModal" class="modal"><div class="modalbox"><div class="modalhead"><h2 id="authTitle">Sign in to LAXIVO</h2><button class="close" onclick="closeModal('authModal')">×</button></div><div class="notice" style="margin-top:12px"><b>Your LAXIVO account is securely managed by Supabase.</b><br>Use an email address you can access. If email confirmation is enabled, confirm your address before signing in. Never share your password or verification link.</div><div id="authError" class="error"></div><div id="localProfileChoices"></div><label class="field" id="nameField"><span>Your name</span><input id="authName" placeholder="Your name" autocomplete="name"></label><label class="field"><span>Email</span><input id="authEmail" type="email" placeholder="you@example.com" autocomplete="email"></label><label class="field"><span>Password</span><input id="authPassword" type="password" placeholder="At least 6 characters" autocomplete="current-password"></label><button id="authSubmit" class="btn primary" style="width:100%" onclick="submitAuth()">Sign in</button><button id="authSwitch" class="btn ghost" style="width:100%;margin-top:8px" onclick="toggleAuth()">New to LAXIVO? Create an account</button></div></div>
 
 <!-- STUDENT MODAL -->
 <div id="studentModal" class="modal"><div class="modalbox"><div class="modalhead"><h2>Student Setup</h2><button class="close" onclick="closeModal('studentModal')">×</button></div><p class="muted">Fill this once. You can edit it later from Profile.</p><div id="studentError" class="error"></div>
@@ -317,10 +317,11 @@ body[data-theme="dark"] .page-title{color:#f2f8ff}
 <div style="display:flex;justify-content:flex-end;gap:8px;margin-top:18px"><button class="btn" onclick="closeModal('studentModal')">Cancel</button><button class="btn primary" onclick="saveStudent()">Create / Save Profile</button></div>
 </div></div>
 
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script>
 "use strict";
 const $=id=>document.getElementById(id);
-const DB_KEY="nexora_db_v6";
+const DB_KEY="laxivo_supabase_session_v1";
 let state=loadState(); if(!state.theme||state.theme==="system")state.theme="dark";
 let authMode="login";
 let sumMode="text";
@@ -378,45 +379,77 @@ function summarize(){
 }
 
 function openAuth(mode){
- authMode=mode;$("authTitle").textContent=mode==="login"?"Open a saved LAXIVO profile":"Create a LAXIVO profile on this device";
- $("authSubmit").textContent=mode==="login"?"Open with email + password":"Create local profile";
+ authMode=mode;
+ $("authTitle").textContent=mode==="login"?"Sign in to LAXIVO":"Create your LAXIVO account";
+ $("authSubmit").textContent=mode==="login"?"Sign in":"Create account";
  $("nameField").classList.toggle("hidden",mode==="login");
- $("authPassword").closest("label").classList.toggle("hidden",mode==="signup");
- $("authSwitch").textContent=mode==="login"?"Create a new local profile":"Back to saved profiles";
- $("authError").textContent="";$("localProfileChoices").innerHTML="";openModal("authModal");
+ $("authPassword").closest("label").classList.remove("hidden");
+ $("authName").required=mode==="signup";
+ $("authEmail").required=true;
+ $("authPassword").required=true;
+ $("authSwitch").textContent=mode==="login"?"New to LAXIVO? Create an account":"Already have an account? Sign in";
+ $("authError").textContent="";
+ $("localProfileChoices").innerHTML="";
+ openModal("authModal");
 }
 function toggleAuth(){openAuth(authMode==="login"?"signup":"login")}
-function submitAuth(){
- const name=$("authName").value.trim(),email=$("authEmail").value.trim().toLowerCase(),pw=$("authPassword").value;
- if(authMode==="signup"){
-  if(!name){$("authError").textContent="Please enter your name.";return}
-  if(email&&!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)){$("authError").textContent="Enter a valid email or leave it blank.";return}
-  const key=email||("local-"+Date.now());
-  if(state.users[key]){$("authError").textContent="This email already has a profile on this device. Choose it under saved profiles.";return}
-  state.users[key]={name,email,localOnly:true,plan:"Free",data:{tasks:{},notes:[],doubts:[],history:[],questions:[]}};
-  state.current=key;saveState();closeModal("authModal");enterApp();toast("Local profile created on this device.");return;
+async function submitAuth(){
+ const name=$("authName").value.trim();
+ const email=$("authEmail").value.trim().toLowerCase();
+ const pw=$("authPassword").value;
+ const showError=msg=>{$("authError").textContent=msg};
+ if(!email||!pw){showError("Enter your email and password.");return}
+ if(authMode==="signup"&&!name){showError("Please enter your name.");return}
+ if(pw.length<6){showError("Password must be at least 6 characters.");return}
+ if(!window.laxivoSupabase){showError("Secure sign-in is not ready. Please reload the page and try again.");return}
+ $("authSubmit").disabled=true;
+ $("authSubmit").textContent=authMode==="login"?"Signing in...":"Creating account...";
+ try{
+  if(authMode==="signup"){
+   const {data,error}=await window.laxivoSupabase.auth.signUp({
+    email,password:pw,options:{data:{display_name:name}}
+   });
+   if(error)throw error;
+   if(data.session&&data.user){
+    await activateSupabaseUser(data.user);
+    closeModal("authModal");enterApp();toast("Your LAXIVO account is ready.");
+   }else{
+    showError("Account created. Check your email for the confirmation link, then return here and sign in.");
+   }
+  }else{
+   const {data,error}=await window.laxivoSupabase.auth.signInWithPassword({email,password:pw});
+   if(error)throw error;
+   await activateSupabaseUser(data.user);
+   closeModal("authModal");enterApp();toast("Signed in to LAXIVO.");
+  }
+ }catch(err){
+  showError(err&&err.message?err.message:"Sign-in failed. Please check your details and try again.");
+ }finally{
+  $("authSubmit").disabled=false;
+  $("authSubmit").textContent=authMode==="login"?"Sign in":"Create account";
  }
- if(!email||!pw){$("authError").textContent="For an older account, enter its email and password. Or choose Continue on this device.";return}
- if(!state.users[email]||state.users[email].password!==pw){$("authError").textContent="Incorrect email or password. Try Continue on this device if the profile is saved here.";return}
- state.current=email;saveState();closeModal("authModal");enterApp();
 }
-function continueOnDevice(){
- const keys=Object.keys(state.users||{});
- if(state.current&&state.users[state.current]){enterApp();closeModal("authModal");return}
- if(keys.length===1){state.current=keys[0];saveState();closeModal("authModal");enterApp();toast("Saved profile opened on this device.");return}
- if(keys.length>1){
-  $("authError").textContent="Choose the saved profile you want to open on this device:";
-  $("localProfileChoices").innerHTML=keys.map(k=>'<button class="btn" style="width:100%;margin:0 0 8px;text-align:left" onclick="openSavedLocalProfile('+JSON.stringify(k).replace(/</g,'\\u003c')+')">👤 '+esc(state.users[k].name||"Student")+(state.users[k].email?' · '+esc(state.users[k].email):' · Local profile')+'</button>').join('');
-  return;
- }
- const name=$("authName").value.trim()||"LAXIVO Student";
- const key="device-"+Date.now();
- state.users[key]={name,email:"",localOnly:true,plan:"Free",data:{tasks:{},notes:[],doubts:[],history:[],questions:[]}};
- state.current=key;saveState();closeModal("authModal");enterApp();toast("Local profile created on this device.");
+async function activateSupabaseUser(user){
+ const email=(user.email||"").toLowerCase();
+ let displayName=user.user_metadata&&user.user_metadata.display_name?user.user_metadata.display_name:"LAXIVO Student";
+ try{
+  const {data}=await window.laxivoSupabase.from("profiles").select("display_name").eq("id",user.id).maybeSingle();
+  if(data&&data.display_name)displayName=data.display_name;
+ }catch(e){console.warn("Could not load LAXIVO profile",e)}
+ const key=email||user.id;
+ state.users=state.users||{};
+ state.users[key]={id:user.id,name:displayName,email,plan:"Free",data:{tasks:{},notes:[],doubts:[],history:[],questions:[]}};
+ state.current=key;saveState();
 }
-function openSavedLocalProfile(key){
- if(!state.users||!state.users[key]){$("authError").textContent="That saved profile is unavailable.";return}
- state.current=key;saveState();closeModal("authModal");enterApp();toast("Saved profile opened on this device.");
+async function restoreSupabaseSession(){
+ try{
+  const {data,error}=await window.laxivoSupabase.auth.getSession();
+  if(error)throw error;
+  if(data.session&&data.session.user){
+   await activateSupabaseUser(data.session.user);
+   enterApp();
+  }
+ }catch(err){console.warn("LAXIVO session restore failed",err)}
 }
 function startStudent(){if(!current()){openAuth("login");toast("Sign in first, then create your study profile.");return}openStudent()}
 function enterApp(){$("landing").classList.add("hidden");$("app").classList.remove("hidden");renderAll();go("home")}
@@ -431,6 +464,8 @@ function importBackup(event){
 }
 function logout(){state.current=null;saveState();$("app").classList.add("hidden");$("landing").classList.remove("hidden");window.scrollTo(0,0);toast("Logged out")}
 if(current())enterApp();
+window.laxivoSupabase=window.supabase&&window.supabase.createClient("https://ftmrjetooxoikmotmwzx.supabase.co","sb_publishable_Z3ydS5aZ35Zxag_v-tlX-g_ffZgSCP0");
+if(window.laxivoSupabase){window.laxivoSupabase.auth.onAuthStateChange((event,session)=>{if(event==="SIGNED_IN"&&session&&session.user){activateSupabaseUser(session.user).then(()=>{if($("app").classList.contains("hidden"))enterApp()})}else if(event==="SIGNED_OUT"){state.current=null;saveState();$("app").classList.add("hidden");$("landing").classList.remove("hidden")}});restoreSupabaseSession();}
 
 function go(page){
  document.querySelectorAll(".page").forEach(x=>x.classList.remove("active"));
