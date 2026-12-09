@@ -462,10 +462,14 @@ function importBackup(event){
  const file=event.target.files&&event.target.files[0];if(!file)return;
  const reader=new FileReader();reader.onload=()=>{try{const data=JSON.parse(String(reader.result||""));if(data.format!=="NEXORA_LOCAL_BACKUP"||!data.user||typeof data.user!=="object")throw new Error("This is not a valid NEXORA backup.");const key=String(data.userKey||("restored-"+Date.now()));if(state.users[key]&&!confirm("A profile with this backup ID already exists. Replace it with the backup?"))return;state.users[key]=data.user;state.current=key;if(data.theme)state.theme=data.theme;saveState();document.body.dataset.theme=getThemeActual();enterApp();toast("Backup restored on this device.");}catch(err){alert(err.message||"Could not restore this backup.");}finally{event.target.value="";}};reader.onerror=()=>alert("Could not read the backup file.");reader.readAsText(file);
 }
-function logout(){state.current=null;saveState();$("app").classList.add("hidden");$("landing").classList.remove("hidden");window.scrollTo(0,0);toast("Logged out")}
+async function logout(){
+ try{if(window.laxivoSupabase)await window.laxivoSupabase.auth.signOut()}
+ catch(e){toast("Could not sign out. Please try again.");return}
+ state.current=null;saveState();$("app").classList.add("hidden");$("landing").classList.remove("hidden");window.scrollTo(0,0);toast("Logged out")
+}
 if(current())enterApp();
 window.laxivoSupabase=window.supabase&&window.supabase.createClient("https://ftmrjetooxoikmotmwzx.supabase.co","sb_publishable_Z3ydS5aZ35Zxag_v-tlX-g_ffZgSCP0");
-if(window.laxivoSupabase){window.laxivoSupabase.auth.onAuthStateChange((event,session)=>{if(event==="SIGNED_IN"&&session&&session.user){activateSupabaseUser(session.user).then(()=>{if($("app").classList.contains("hidden"))enterApp()})}else if(event==="SIGNED_OUT"){state.current=null;saveState();$("app").classList.add("hidden");$("landing").classList.remove("hidden")}});restoreSupabaseSession();}
+if(window.laxivoSupabase){window.laxivoSupabase.auth.onAuthStateChange((event,session)=>{if(event==="SIGNED_IN"&&session&&session.user){setTimeout(()=>activateSupabaseUser(session.user).then(()=>{if($("app").classList.contains("hidden"))enterApp()}),0)}else if(event==="SIGNED_OUT"){state.current=null;saveState();$("app").classList.add("hidden");$("landing").classList.remove("hidden")}});restoreSupabaseSession();}
 
 function go(page){
  document.querySelectorAll(".page").forEach(x=>x.classList.remove("active"));
