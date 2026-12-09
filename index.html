@@ -287,7 +287,11 @@ body[data-theme="dark"] .page-title{color:#f2f8ff}
 </div>
 
 <!-- AUTH MODAL -->
-<div id="authModal" class="modal"><div class="modalbox"><div class="modalhead"><h2 id="authTitle">Sign in to LAXIVO</h2><button class="close" onclick="closeModal('authModal')">×</button></div><div id="authError" class="error"></div><div id="localProfileChoices"></div><label class="field" id="nameField"><span>Your name</span><input id="authName" placeholder="Your name" autocomplete="name"></label><label class="field"><span>Email</span><input id="authEmail" type="email" placeholder="you@example.com" autocomplete="email"></label><label class="field"><span>Password</span><div class="password-row" style="display:flex;gap:8px;align-items:center"><input id="authPassword" type="password" placeholder="At least 6 characters" autocomplete="current-password" style="flex:1;min-width:0"><button id="togglePassword" type="button" class="btn ghost" style="flex:0 0 auto;padding:10px 14px" onclick="togglePasswordVisibility()" aria-label="Show password">Show</button></div></label><button id="authSubmit" class="btn primary" style="width:100%" onclick="submitAuth()">Sign in</button><button id="authSwitch" class="btn ghost" style="width:100%;margin-top:8px" onclick="toggleAuth()">New to LAXIVO? Create an account</button></div></div>
+<div id="authModal" class="modal"><div class="modalbox"><div class="modalhead"><h2 id="authTitle">Sign in to LAXIVO</h2><button class="close" onclick="closeModal('authModal')">×</button></div><div id="authError" class="error"></div><div id="localProfileChoices"></div><label class="field" id="nameField"><span>Your name</span><input id="authName" placeholder="Your name" autocomplete="name"></label><label class="field"><span>Email</span><input id="authEmail" type="email" placeholder="you@example.com" autocomplete="email"></label><label class="field"><span>Password</span><div class="password-row" style="display:flex;gap:8px;align-items:center"><input id="authPassword" type="password" placeholder="At least 6 characters" autocomplete="current-password" style="flex:1;min-width:0"><button id="togglePassword" type="button" class="btn ghost" style="flex:0 0 auto;padding:10px 14px" onclick="togglePasswordVisibility()" aria-label="Show password">Show</button></div></label><button id="forgotPasswordBtn" type="button" class="btn ghost" style="width:100%;margin:-5px 0 10px;text-align:right" onclick="requestPasswordReset()">Forgot password?</button><button id="authSubmit" class="btn primary" style="width:100%" onclick="submitAuth()">Sign in</button><button id="authSwitch" class="btn ghost" style="width:100%;margin-top:8px" onclick="toggleAuth()">New to LAXIVO? Create an account</button></div></div>
+
+
+<!-- PASSWORD RESET MODAL -->
+<div id="resetPasswordModal" class="modal"><div class="modalbox" style="max-width:460px"><div class="modalhead"><h2>Set a new password</h2><button class="close" onclick="closeModal('resetPasswordModal')">×</button></div><p class="muted small">Choose a new password for your LAXIVO account. It must be at least 6 characters.</p><div id="resetPasswordError" class="error"></div><label class="field"><span>New password</span><input id="newPassword" type="password" autocomplete="new-password" placeholder="At least 6 characters"></label><label class="field"><span>Confirm new password</span><input id="confirmNewPassword" type="password" autocomplete="new-password" placeholder="Enter it again"></label><button id="saveNewPasswordBtn" class="btn primary" style="width:100%" onclick="completePasswordReset()">Save new password</button></div></div>
 
 <!-- STUDENT MODAL -->
 <div id="studentModal" class="modal"><div class="modalbox"><div class="modalhead"><h2>Student Setup</h2><button class="close" onclick="closeModal('studentModal')">×</button></div><p class="muted">Fill this once. You can edit it later from Profile.</p><div id="studentError" class="error"></div>
@@ -390,6 +394,7 @@ function openAuth(mode){
  $("authSwitch").textContent=mode==="login"?"New to LAXIVO? Create an account":"Already have an account? Sign in";
  $("authError").textContent="";
  $("localProfileChoices").innerHTML="";
+ const forgot=$("forgotPasswordBtn");if(forgot)forgot.classList.toggle("hidden",mode!=="login");
  openModal("authModal");
 }
 function togglePasswordVisibility(){const p=$("authPassword"),b=$("togglePassword");const visible=p.type==="password";p.type=visible?"text":"password";b.textContent=visible?"Hide":"Show";b.setAttribute("aria-label",visible?"Hide password":"Show password")}
@@ -408,7 +413,7 @@ async function submitAuth(){
  try{
   if(authMode==="signup"){
    const {data,error}=await window.laxivoSupabase.auth.signUp({
-    email,password:pw,options:{data:{display_name:name}}
+    email,password:pw,options:{data:{display_name:name},emailRedirectTo:"https://hashmisubul7-ui.github.io/laxivo/"}
    });
    if(error)throw error;
    if(data.session&&data.user){
@@ -424,11 +429,51 @@ async function submitAuth(){
    closeModal("authModal");enterApp();toast("Signed in to LAXIVO.");
   }
  }catch(err){
-  showError(err&&err.message?err.message:"Sign-in failed. Please check your details and try again.");
+  const raw=String(err&&err.message||"").toLowerCase();
+  let friendly="We couldn't complete sign-in. Please try again.";
+  if(raw.includes("invalid login credentials"))friendly="Email or password is incorrect. Check both, or use Forgot password? to set a new password.";
+  else if(raw.includes("email not confirmed"))friendly="Please confirm your email using the latest confirmation link sent to your inbox.";
+  else if(raw.includes("user already registered"))friendly="An account with this email already exists. Switch to Sign in instead of creating another account.";
+  else if(raw.includes("rate limit")||raw.includes("too many"))friendly="Too many attempts. Please wait a little and try again.";
+  else if(raw.includes("network")||raw.includes("fetch"))friendly="Connection problem. Check your internet and try again.";
+  else if(err&&err.message)friendly=err.message;
+  showError(friendly);
  }finally{
   $("authSubmit").disabled=false;
   $("authSubmit").textContent=authMode==="login"?"Sign in":"Create account";
  }
+}
+async function requestPasswordReset(){
+ const email=$("authEmail").value.trim().toLowerCase();
+ if(!email){$("authError").textContent="Enter your account email first, then tap Forgot password?.";return}
+ if(!window.laxivoSupabase){$("authError").textContent="Password recovery is unavailable right now. Reload and try again.";return}
+ const btn=$("forgotPasswordBtn");btn.disabled=true;btn.textContent="Sending reset link...";
+ try{
+  const {error}=await window.laxivoSupabase.auth.resetPasswordForEmail(email,{redirectTo:"https://hashmisubul7-ui.github.io/laxivo/"});
+  if(error)throw error;
+  $("authError").textContent="If an account exists for this email, Supabase will send a password-reset link. Check Inbox and Spam.";
+ }catch(err){
+  const raw=String(err&&err.message||"").toLowerCase();
+  $("authError").textContent=raw.includes("rate limit")?"Too many reset requests. Wait a little before trying again.":(err&&err.message?err.message:"Could not send the reset email. Please try again.");
+ }finally{btn.disabled=false;btn.textContent="Forgot password?"}
+}
+async function completePasswordReset(){
+ const password=$("newPassword").value,confirm=$("confirmNewPassword").value;
+ const errorBox=$("resetPasswordError"),btn=$("saveNewPasswordBtn");
+ errorBox.textContent="";
+ if(password.length<6){errorBox.textContent="Password must be at least 6 characters.";return}
+ if(password!==confirm){errorBox.textContent="The two passwords do not match.";return}
+ btn.disabled=true;btn.textContent="Saving...";
+ try{
+  const {error}=await window.laxivoSupabase.auth.updateUser({password});
+  if(error)throw error;
+  $("newPassword").value="";$("confirmNewPassword").value="";
+  closeModal("resetPasswordModal");closeModal("authModal");
+  toast("Password updated. You can now sign in with your new password.");
+  await window.laxivoSupabase.auth.signOut();
+  openAuth("login");
+ }catch(err){errorBox.textContent=err&&err.message?err.message:"Could not update password. Open the latest reset link and try again."}
+ finally{btn.disabled=false;btn.textContent="Save new password"}
 }
 async function activateSupabaseUser(user){
  const email=(user.email||"").toLowerCase();
@@ -470,7 +515,7 @@ async function logout(){
 }
 if(current())enterApp();
 window.laxivoSupabase=window.supabase&&window.supabase.createClient("https://ftmrjetooxoikmotmwzx.supabase.co","sb_publishable_Z3ydS5aZ35Zxag_v-tlX-g_ffZgSCP0");
-if(window.laxivoSupabase){window.laxivoSupabase.auth.onAuthStateChange((event,session)=>{if(event==="SIGNED_IN"&&session&&session.user){setTimeout(()=>activateSupabaseUser(session.user).then(()=>{if($("app").classList.contains("hidden"))enterApp()}),0)}else if(event==="SIGNED_OUT"){state.current=null;saveState();$("app").classList.add("hidden");$("landing").classList.remove("hidden")}});restoreSupabaseSession();}
+if(window.laxivoSupabase){window.laxivoSupabase.auth.onAuthStateChange((event,session)=>{if(event==="PASSWORD_RECOVERY"){setTimeout(()=>{closeModal("authModal");$("resetPasswordError").textContent="";openModal("resetPasswordModal")},0)}else if(event==="SIGNED_IN"&&session&&session.user){setTimeout(()=>activateSupabaseUser(session.user).then(()=>{if($("app").classList.contains("hidden"))enterApp()}),0)}else if(event==="SIGNED_OUT"){state.current=null;saveState();$("app").classList.add("hidden");$("landing").classList.remove("hidden")}});restoreSupabaseSession();}
 
 function go(page){
  document.querySelectorAll(".page").forEach(x=>x.classList.remove("active"));
