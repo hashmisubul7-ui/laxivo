@@ -287,7 +287,7 @@ body[data-theme="dark"] .page-title{color:#f2f8ff}
 </div>
 
 <!-- AUTH MODAL -->
-<div id="authModal" class="modal"><div class="modalbox"><div class="modalhead"><h2 id="authTitle">Sign in to LAXIVO</h2><button class="close" onclick="closeModal('authModal')">×</button></div><div class="notice" style="margin-top:12px"><b>Your LAXIVO account is securely managed by Supabase.</b><br>Use an email address you can access. If email confirmation is enabled, confirm your address before signing in. Never share your password or verification link.</div><div id="authError" class="error"></div><div id="localProfileChoices"></div><label class="field" id="nameField"><span>Your name</span><input id="authName" placeholder="Your name" autocomplete="name"></label><label class="field"><span>Email</span><input id="authEmail" type="email" placeholder="you@example.com" autocomplete="email"></label><label class="field"><span>Password</span><input id="authPassword" type="password" placeholder="At least 6 characters" autocomplete="current-password"></label><button id="authSubmit" class="btn primary" style="width:100%" onclick="submitAuth()">Sign in</button><button id="authSwitch" class="btn ghost" style="width:100%;margin-top:8px" onclick="toggleAuth()">New to LAXIVO? Create an account</button></div></div>
+<div id="authModal" class="modal"><div class="modalbox"><div class="modalhead"><h2 id="authTitle">Sign in to LAXIVO</h2><button class="close" onclick="closeModal('authModal')">×</button></div><div id="authError" class="error"></div><div id="localProfileChoices"></div><label class="field" id="nameField"><span>Your name</span><input id="authName" placeholder="Your name" autocomplete="name"></label><label class="field"><span>Email</span><input id="authEmail" type="email" placeholder="you@example.com" autocomplete="email"></label><label class="field"><span>Password</span><div class="password-row" style="display:flex;gap:8px;align-items:center"><input id="authPassword" type="password" placeholder="At least 6 characters" autocomplete="current-password" style="flex:1;min-width:0"><button id="togglePassword" type="button" class="btn ghost" style="flex:0 0 auto;padding:10px 14px" onclick="togglePasswordVisibility()" aria-label="Show password">Show</button></div></label><button id="authSubmit" class="btn primary" style="width:100%" onclick="submitAuth()">Sign in</button><button id="authSwitch" class="btn ghost" style="width:100%;margin-top:8px" onclick="toggleAuth()">New to LAXIVO? Create an account</button></div></div>
 
 <!-- STUDENT MODAL -->
 <div id="studentModal" class="modal"><div class="modalbox"><div class="modalhead"><h2>Student Setup</h2><button class="close" onclick="closeModal('studentModal')">×</button></div><p class="muted">Fill this once. You can edit it later from Profile.</p><div id="studentError" class="error"></div>
@@ -392,6 +392,7 @@ function openAuth(mode){
  $("localProfileChoices").innerHTML="";
  openModal("authModal");
 }
+function togglePasswordVisibility(){const p=$("authPassword"),b=$("togglePassword");const visible=p.type==="password";p.type=visible?"text":"password";b.textContent=visible?"Hide":"Show";b.setAttribute("aria-label",visible?"Hide password":"Show password")}
 function toggleAuth(){openAuth(authMode==="login"?"signup":"login")}
 async function submitAuth(){
  const name=$("authName").value.trim();
