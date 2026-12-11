@@ -306,7 +306,7 @@ body[data-theme="dark"] .page-title{color:#f2f8ff}
 <label class="field hidden" id="percentField"><span>Target %</span><input id="targetPercent" type="number" min="1" max="100" placeholder="95"></label>
 <label class="field hidden" id="customGoalField"><span>Your goal</span><input id="customGoal" placeholder="Write your goal"></label>
 <label class="field hidden" id="examField"><span>Competitive exam</span><select id="exam"><option>JEE Main</option><option>JEE Advanced</option><option>NEET</option><option>NDA</option><option>UPSC</option><option>CUET</option><option>SSC</option><option>CAT</option><option>GATE</option><option>Other</option></select></label>
-<label class="field hidden" id="otherExamField"><span>Your exam</span><input id="otherExam" placeholder="Write exam name"></label>
+<label class="field hidden" id="otherExamField"><span>Write your exam name</span><input id="otherExam" type="text" autocomplete="off" placeholder="Write your exam name"></label>
 <label class="field"><span>Daily study time</span><select id="studyTime"><option value="30 minutes">30 minutes</option><option value="1 hour">1 hour</option><option value="2 hours">2 hours</option><option value="3 hours">3 hours</option><option value="4 hours">4+ hours</option></select></label>
 <label class="field"><span>Current level</span><select id="level"><option>Beginner</option><option>Intermediate</option><option>Advanced</option></select></label>
 <label class="field full"><span>Strong subjects</span><input id="strong" placeholder="e.g. English, Maths"></label>
@@ -318,7 +318,7 @@ body[data-theme="dark"] .page-title{color:#f2f8ff}
 <label class="field full"><span>Completed / already-covered chapters</span><textarea id="completedChapters" placeholder="Example: Kinematics, Units &amp; Measurements, Mole Concept"></textarea></label>
 </div>
 <h3>Subjects</h3><div id="subjects" class="subjects"></div>
-<div style="display:flex;justify-content:flex-end;gap:8px;margin-top:18px"><button class="btn" onclick="closeModal('studentModal')">Cancel</button><button class="btn primary" onclick="saveStudent()">Create / Save Profile</button></div>
+<div style="display:flex;justify-content:flex-end;gap:8px;margin-top:18px"><button class="btn" onclick="closeModal('studentModal')">Cancel</button><button id="saveStudentBtn" type="button" class="btn primary" onclick="saveStudent()">Create / Save Profile</button></div>
 </div></div>
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
@@ -1823,7 +1823,7 @@ function openStudent(){
  $("otherBoard").value=p.board&&!["CBSE","ICSE","ISC","MP Board","UP Board","RBSE"].includes(p.board)?p.board:"";
  $("classSel").value=p.className||"Class 11";$("stream").value=p.streamKey||"maths";$("otherStream").value=p.stream||"";
  $("goal").value=p.goalKey||"top";$("targetPercent").value=p.target||"";$("customGoal").value=p.customGoal||"";
- $("exam").value=p.examKey||"JEE Main";$("otherExam").value=p.exam&&!["JEE Main","JEE Advanced","NEET","CUET","UPSC"].includes(p.exam)?p.exam:"";
+ $("exam").value=p.examKey||"JEE Main";$("otherExam").value=p.examKey==="Other"?(p.exam||""):"";
  $("studyTime").value=p.time||"2 hours";$("level").value=p.level||"Intermediate";$("strong").value=p.strong||"";$("weak").value=p.weak||"";$("pastWork").value=p.pastWork||"";
 $("syllabusStatus").value=p.syllabusStatus||"not_started";$("currentSubject").value=p.currentSubject||"";$("currentTopic").value=p.currentTopic||"";$("completedChapters").value=(p.completedChapters||[]).join(", ");
  updateEducation();updateStream();updateGoal();$("board").dispatchEvent(new Event("change"));$("exam").dispatchEvent(new Event("change"));
@@ -1831,21 +1831,40 @@ $("syllabusStatus").value=p.syllabusStatus||"not_started";$("currentSubject").va
  openModal("studentModal");
 }
 function saveStudent(){
- const activeUser=current();
- if(!activeUser){
-  $("studentError").textContent="Your session is not active. Please sign in again, then save your profile.";
-  return;
+ const btn=$("saveStudentBtn");
+ if(btn){btn.disabled=true;btn.textContent="Saving...";}
+ try{
+  $("studentError").textContent="";
+  const u=current();
+  if(!u){$("studentError").textContent="Your session is not active. Please sign in again, then save your profile.";return}
+  const college=$("eduType").value==="college";
+  const board=$("board").value==="Other"?$("otherBoard").value.trim():$("board").value;
+  const streamKey=$("stream").value,stream=streamKey==="other"?$("otherStream").value.trim():streamKey;
+  const g=$("goal").value,examKey=$("exam").value,exam=examKey==="Other"?$("otherExam").value.trim():examKey;
+  let subs=[...document.querySelectorAll("#subjects input:checked")].map(x=>x.value).filter(x=>x!=="Other");
+  const catalog=curriculumSubjects({exam:exam,examKey:examKey});
+  if(g==="competitive"&&catalog)subs=[...catalog];
+  if(!board){$("studentError").textContent="Please choose or write your board.";return}
+  if(!college&&!stream){$("studentError").textContent="Please choose or write your stream.";return}
+  if(streamKey==="other"&&!stream){$("studentError").textContent="Please write your stream.";return}
+  if(!subs.length){$("studentError").textContent="Please select at least one subject.";return}
+  if(g==="competitive"&&!exam){$("studentError").textContent="Please choose an exam or select Other and write its name.";return}
+  if(g==="custom"&&!$("customGoal").value.trim()){$("studentError").textContent="Please write your goal.";return}
+  let goalText={top:"Top my class",percent:"Achieve "+($("targetPercent").value||"")+"%",subject:"Become strong in my subjects",exam:"Prepare for my exam",competitive:"Prepare for "+exam,next:"Prepare for the next class",custom:$("customGoal").value.trim()}[g];
+  const oldProfile=u.profile||{};
+  const completedChapters=$("completedChapters").value.split(",").map(x=>x.trim()).filter(Boolean);
+  u.profile={type:college?"college":"school",board,className:college?"College":$("classSel").value,streamKey,stream,goalKey:g,goalText,target:$("targetPercent").value,customGoal:$("customGoal").value,examKey,exam,time:$("studyTime").value,level:$("level").value,strong:$("strong").value.trim(),weak:$("weak").value.trim(),pastWork:$("pastWork").value.trim(),subjects:subs,syllabusStatus:$("syllabusStatus").value,currentSubject:$("currentSubject").value.trim(),currentTopic:$("currentTopic").value.trim(),completedChapters,goalDone:oldProfile.goalDone||false,planStart:oldProfile.planStart||new Date().toISOString(),studyDay:oldProfile.studyDay||1,cycleCount:oldProfile.cycleCount||0};
+  saveState();
+  closeModal("studentModal");
+  renderAll();
+  toast("Profile saved — timetable, roadmap and tasks updated.");
+  go("home");
+ }catch(err){
+  console.error("LAXIVO profile save failed",err);
+  $("studentError").textContent="Profile could not finish saving: "+(err&&err.message?err.message:"Please try again.");
+ }finally{
+  if(btn){btn.disabled=false;btn.textContent="Create / Save Profile";}
  }
- const college=$("eduType").value==="college",board=$("board").value==="Other"?$("otherBoard").value.trim():$("board").value;
- const streamKey=$("stream").value,stream=streamKey==="other"?$("otherStream").value.trim():streamKey;
- const g=$("goal").value,examKey=$("exam").value,exam=examKey==="Other"?$("otherExam").value.trim():examKey;
- let subs=[...document.querySelectorAll("#subjects input:checked")].map(x=>x.value).filter(x=>x!=="Other"); const catalog=curriculumSubjects({exam:exam,examKey:examKey}); if(g==="competitive"&&catalog)subs=[...catalog];
- if(!board||(!college&&!stream)||!subs.length){$("studentError").textContent="Please select board/stream and at least one subject.";return}
- if(g==="competitive"&&!exam){$("studentError").textContent="Please choose a competitive exam or write Other.";return}
- if(g==="custom"&&!$("customGoal").value.trim()){$("studentError").textContent="Please write your goal.";return}
- let goalText={top:"Top my class",percent:"Achieve "+($("targetPercent").value||"")+"%",subject:"Become strong in my subjects",exam:"Prepare for my exam",competitive:"Prepare for "+exam,next:"Prepare for the next class",custom:$("customGoal").value.trim()}[g];
- const oldProfile=current()?.profile||{}; const completedChapters=$("completedChapters").value.split(",").map(x=>x.trim()).filter(Boolean); const u=current();u.profile={type:college?"college":"school",board,className:college?"College":$("classSel").value,streamKey,stream,goalKey:g,goalText,target:$("targetPercent").value,customGoal:$("customGoal").value,examKey,exam,time:$("studyTime").value,level:$("level").value,strong:$("strong").value.trim(),weak:$("weak").value.trim(),pastWork:$("pastWork").value.trim(),subjects:subs,syllabusStatus:$("syllabusStatus").value,currentSubject:$("currentSubject").value.trim(),currentTopic:$("currentTopic").value.trim(),completedChapters:completedChapters,goalDone:false,planStart:(oldProfile.planStart||new Date().toISOString()),studyDay:(oldProfile.studyDay||1),cycleCount:(oldProfile.cycleCount||0)};
- saveState();closeModal("studentModal");renderAll();toast("Profile saved — timetable, roadmap and tasks updated.");go("home");
 }
 function renderPlans(){const u=current();const name=String(u?.plan||"Free");const heading=document.querySelector("#page-plans .section-card h2");if(heading)heading.textContent=name==="Free"?"LAXIVO Free":"LAXIVO "+name;}
 function showPlanNotice(){toast("Pro checkout is coming soon. No payment has been taken and no plan has been activated.");}
