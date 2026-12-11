@@ -484,7 +484,8 @@ async function activateSupabaseUser(user){
  }catch(e){console.warn("Could not load LAXIVO profile",e)}
  const key=email||user.id;
  state.users=state.users||{};
- state.users[key]={id:user.id,name:displayName,email,plan:"Free",data:{tasks:{},notes:[],doubts:[],history:[],questions:[]}};
+ const existing=state.users[key]||{};
+ state.users[key]={...existing,id:user.id,name:displayName,email,plan:existing.plan||"Free",data:existing.data||{tasks:{},notes:[],doubts:[],history:[],questions:[]}};
  state.current=key;saveState();
 }
 async function restoreSupabaseSession(){
@@ -1830,6 +1831,11 @@ $("syllabusStatus").value=p.syllabusStatus||"not_started";$("currentSubject").va
  openModal("studentModal");
 }
 function saveStudent(){
+ const activeUser=current();
+ if(!activeUser){
+  $("studentError").textContent="Your session is not active. Please sign in again, then save your profile.";
+  return;
+ }
  const college=$("eduType").value==="college",board=$("board").value==="Other"?$("otherBoard").value.trim():$("board").value;
  const streamKey=$("stream").value,stream=streamKey==="other"?$("otherStream").value.trim():streamKey;
  const g=$("goal").value,examKey=$("exam").value,exam=examKey==="Other"?$("otherExam").value.trim():examKey;
