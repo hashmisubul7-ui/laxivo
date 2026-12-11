@@ -407,7 +407,8 @@ async function submitAuth(){
  if(!email||!pw){showError("Enter your email and password.");return}
  if(authMode==="signup"&&!name){showError("Please enter your name.");return}
  if(pw.length<6){showError("Password must be at least 6 characters.");return}
- if(!window.laxivoSupabase){showError("Secure sign-in is not ready. Please reload the page and try again.");return}
+ if(!window.laxivoSupabase&&window.laxivoSupabaseReady)await window.laxivoSupabaseReady;
+ if(!window.laxivoSupabase){showError("Secure sign-in could not load. Check your connection and reload the page. "+(window.laxivoSupabaseInitError?.message||""));return}
  $("authSubmit").disabled=true;
  $("authSubmit").textContent=authMode==="login"?"Signing in...":"Creating account...";
  try{
@@ -446,7 +447,8 @@ async function submitAuth(){
 async function requestPasswordReset(){
  const email=$("authEmail").value.trim().toLowerCase();
  if(!email){$("authError").textContent="Enter your account email first, then tap Forgot password?.";return}
- if(!window.laxivoSupabase){$("authError").textContent="Password recovery is unavailable right now. Reload and try again.";return}
+ if(!window.laxivoSupabase&&window.laxivoSupabaseReady)await window.laxivoSupabaseReady;
+ if(!window.laxivoSupabase){$("authError").textContent="Password recovery could not load. Check your connection and reload.";return}
  const btn=$("forgotPasswordBtn");btn.disabled=true;btn.textContent="Sending reset link...";
  try{
   const {error}=await window.laxivoSupabase.auth.resetPasswordForEmail(email,{redirectTo:"https://hashmisubul7-ui.github.io/laxivo/"});
@@ -515,8 +517,37 @@ async function logout(){
  state.current=null;saveState();$("app").classList.add("hidden");$("landing").classList.remove("hidden");window.scrollTo(0,0);toast("Logged out")
 }
 if(current())enterApp();
-window.laxivoSupabase=window.supabase&&window.supabase.createClient("https://ftmrjetooxoikmotmwzx.supabase.co","sb_publishable_Z3ydS5aZ35Zxag_v-tlX-g_ffZgSCP0");
-if(window.laxivoSupabase){window.laxivoSupabase.auth.onAuthStateChange((event,session)=>{if(event==="PASSWORD_RECOVERY"){setTimeout(()=>{closeModal("authModal");$("resetPasswordError").textContent="";openModal("resetPasswordModal")},0)}else if(event==="SIGNED_IN"&&session&&session.user){setTimeout(()=>activateSupabaseUser(session.user).then(()=>{if($("app").classList.contains("hidden"))enterApp()}),0)}else if(event==="SIGNED_OUT"){state.current=null;saveState();$("app").classList.add("hidden");$("landing").classList.remove("hidden")}});restoreSupabaseSession();}
+async function initializeLaxivoSupabase(){
+ try{
+  if(!window.supabase||typeof window.supabase.createClient!=="function"){
+   await new Promise((resolve,reject)=>{
+    const script=document.createElement("script");
+    script.src="https://unpkg.com/@supabase/supabase-js@2";
+    script.onload=resolve;
+    script.onerror=()=>reject(new Error("Supabase library could not load from either CDN."));
+    document.head.appendChild(script);
+   });
+  }
+  if(!window.supabase||typeof window.supabase.createClient!=="function")throw new Error("Supabase library did not initialize.");
+  window.laxivoSupabase=window.supabase.createClient("https://ftmrjetooxoikmotmwzx.supabase.co","sb_publishable_Z3ydS5aZ35Zxag_v-tlX-g_ffZgSCP0");
+  window.laxivoSupabase.auth.onAuthStateChange((event,session)=>{
+   if(event==="PASSWORD_RECOVERY"){
+    setTimeout(()=>{closeModal("authModal");$("resetPasswordError").textContent="";openModal("resetPasswordModal")},0);
+   }else if(event==="SIGNED_IN"&&session&&session.user){
+    setTimeout(()=>activateSupabaseUser(session.user).then(()=>{if($("app").classList.contains("hidden"))enterApp()}),0);
+   }else if(event==="SIGNED_OUT"){
+    state.current=null;saveState();$("app").classList.add("hidden");$("landing").classList.remove("hidden");
+   }
+  });
+  await restoreSupabaseSession();
+  return true;
+ }catch(err){
+  console.error("LAXIVO Supabase initialization failed",err);
+  window.laxivoSupabaseInitError=err;
+  return false;
+ }
+}
+window.laxivoSupabaseReady=initializeLaxivoSupabase();
 
 function go(page){
  document.querySelectorAll(".page").forEach(x=>x.classList.remove("active"));
