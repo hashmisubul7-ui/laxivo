@@ -318,7 +318,7 @@ body[data-theme="dark"] .page-title{color:#f2f8ff}
 <label class="field full"><span>Completed / already-covered chapters</span><textarea id="completedChapters" placeholder="Example: Kinematics, Units &amp; Measurements, Mole Concept"></textarea></label>
 </div>
 <h3>Subjects</h3><div id="subjects" class="subjects"></div>
-<div style="display:flex;justify-content:flex-end;gap:8px;margin-top:18px"><button class="btn" onclick="closeModal('studentModal')">Cancel</button><button id="saveStudentBtn" type="button" class="btn primary" onclick="saveStudent()">Create / Save Profile</button></div>
+<div style="display:flex;justify-content:flex-end;gap:8px;margin-top:18px"><button class="btn" onclick="closeModal('studentModal')">Cancel</button><button id="saveStudentBtn" type="button" class="btn primary" onclick="window.saveStudent()">Create / Save Profile</button></div>
 </div></div>
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
@@ -1890,7 +1890,7 @@ function openStudent(){
   },0);
  }catch(err){
   console.error("LAXIVO open student profile failed",err);
-  $("studentError").textContent="The form opened, but some saved fields could not load. You can still view it; please reload if needed.";
+  $("studentError").textContent="Profile form error: "+(err&&err.message?err.message:String(err));
  }
 }
 window.openStudent=openStudent;
@@ -1934,6 +1934,7 @@ async function saveStudent(){
   if(btn){btn.disabled=false;btn.textContent="Create / Save Profile";}
  }
 }
+window.saveStudent=saveStudent;
 function renderPlans(){const u=current();const name=String(u?.plan||"Free");const heading=document.querySelector("#page-plans .section-card h2");if(heading)heading.textContent=name==="Free"?"LAXIVO Free":"LAXIVO "+name;}
 function showPlanNotice(){toast("Pro checkout is coming soon. No payment has been taken and no plan has been activated.");}
 function renderProfile(){
