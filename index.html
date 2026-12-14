@@ -1852,17 +1852,46 @@ function renderSubjects(){
  $("subjects").innerHTML=a.map(s=>'<label class="check"><input type="checkbox" value="'+esc(s)+'" '+(old.has(s)?"checked":"")+'>'+esc(s)+'</label>').join("");
 }
 function openStudent(){
- const p=profile()||{};$("studentError").textContent="";
- $("eduType").value=p.type||"school";$("board").value=["CBSE","ICSE","ISC","MP Board","UP Board","RBSE","Other"].includes(p.board)?p.board:"Other";
- $("otherBoard").value=p.board&&!["CBSE","ICSE","ISC","MP Board","UP Board","RBSE"].includes(p.board)?p.board:"";
- $("classSel").value=p.className||"Class 11";$("stream").value=p.streamKey||"maths";$("otherStream").value=p.stream||"";
- $("goal").value=p.goalKey||"top";$("targetPercent").value=p.target||"";$("customGoal").value=p.customGoal||"";
- $("exam").value=p.examKey||"JEE Main";$("otherExam").value=p.examKey==="Other"?(p.exam||""):"";
- $("studyTime").value=p.time||"2 hours";$("level").value=p.level||"Intermediate";$("strong").value=p.strong||"";$("weak").value=p.weak||"";$("pastWork").value=p.pastWork||"";
-$("syllabusStatus").value=p.syllabusStatus||"not_started";$("currentSubject").value=p.currentSubject||"";$("currentTopic").value=p.currentTopic||"";$("completedChapters").value=(p.completedChapters||[]).join(", ");
- updateEducation();updateStream();updateGoal();$("board").dispatchEvent(new Event("change"));$("exam").dispatchEvent(new Event("change"));
- setTimeout(()=>{let chosen=new Set(p.subjects||[]);document.querySelectorAll("#subjects input").forEach(x=>x.checked=chosen.has(x.value))},0);
- openModal("studentModal");
+ const modal=$("studentModal");
+ if(!modal){toast("Student profile form could not be found. Please reload LAXIVO.");return}
+ // Open first so a form-population issue cannot make the Edit button appear unresponsive.
+ modal.classList.add("open");
+ try{
+  const p=profile()||{};
+  $("studentError").textContent="";
+  $("eduType").value=p.type||"school";
+  $("board").value=["CBSE","ICSE","ISC","MP Board","UP Board","RBSE","Other"].includes(p.board)?p.board:"Other";
+  $("otherBoard").value=p.board&&!["CBSE","ICSE","ISC","MP Board","UP Board","RBSE"].includes(p.board)?p.board:"";
+  $("classSel").value=p.className||"Class 11";
+  $("stream").value=p.streamKey||"maths";
+  $("otherStream").value=p.stream||"";
+  $("goal").value=p.goalKey||"top";
+  $("targetPercent").value=p.target||"";
+  $("customGoal").value=p.customGoal||"";
+  $("exam").value=p.examKey||"JEE Main";
+  $("otherExam").value=p.examKey==="Other"?(p.exam||""):"";
+  $("studyTime").value=p.time||"2 hours";
+  $("level").value=p.level||"Intermediate";
+  $("strong").value=p.strong||"";
+  $("weak").value=p.weak||"";
+  $("pastWork").value=p.pastWork||"";
+  $("syllabusStatus").value=p.syllabusStatus||"not_started";
+  $("currentSubject").value=p.currentSubject||"";
+  $("currentTopic").value=p.currentTopic||"";
+  $("completedChapters").value=(p.completedChapters||[]).join(", ");
+  updateEducation();
+  updateStream();
+  updateGoal();
+  $("board").dispatchEvent(new Event("change"));
+  $("exam").dispatchEvent(new Event("change"));
+  setTimeout(()=>{
+   let chosen=new Set(p.subjects||[]);
+   document.querySelectorAll("#subjects input").forEach(x=>x.checked=chosen.has(x.value));
+  },0);
+ }catch(err){
+  console.error("LAXIVO open student profile failed",err);
+  $("studentError").textContent="The form opened, but some saved fields could not load. You can still view it; please reload if needed.";
+ }
 }
 async function saveStudent(){
  const btn=$("saveStudentBtn");
