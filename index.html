@@ -480,14 +480,17 @@ async function completePasswordReset(){
 async function activateSupabaseUser(user){
  const email=(user.email||"").toLowerCase();
  let displayName=user.user_metadata&&user.user_metadata.display_name?user.user_metadata.display_name:"LAXIVO Student";
+ let cloudProfile=null;
  try{
-  const {data}=await window.laxivoSupabase.from("profiles").select("display_name").eq("id",user.id).maybeSingle();
+  const {data,error}=await window.laxivoSupabase.from("profiles").select("display_name,student_profile").eq("id",user.id).maybeSingle();
+  if(error)throw error;
   if(data&&data.display_name)displayName=data.display_name;
- }catch(e){console.warn("Could not load LAXIVO profile",e)}
+  if(data&&data.student_profile&&typeof data.student_profile==="object")cloudProfile=data.student_profile;
+ }catch(e){console.warn("Could not load LAXIVO cloud profile",e)}
  const key=email||user.id;
  state.users=state.users||{};
  const existing=state.users[key]||{};
- state.users[key]={...existing,id:user.id,name:displayName,email,plan:existing.plan||"Free",data:existing.data||{tasks:{},notes:[],doubts:[],history:[],questions:[]}};
+ state.users[key]={...existing,id:user.id,name:displayName,email,plan:existing.plan||"Free",data:existing.data||{tasks:{},notes:[],doubts:[],history:[],questions:[]},profile:cloudProfile||existing.profile||null};
  state.current=key;saveState();
 }
 async function restoreSupabaseSession(){
@@ -1861,7 +1864,7 @@ $("syllabusStatus").value=p.syllabusStatus||"not_started";$("currentSubject").va
  setTimeout(()=>{let chosen=new Set(p.subjects||[]);document.querySelectorAll("#subjects input").forEach(x=>x.checked=chosen.has(x.value))},0);
  openModal("studentModal");
 }
-function saveStudent(){
+async function saveStudent(){
  const btn=$("saveStudentBtn");
  if(btn){btn.disabled=true;btn.textContent="Saving...";}
  try{
@@ -1886,13 +1889,16 @@ function saveStudent(){
   const completedChapters=$("completedChapters").value.split(",").map(x=>x.trim()).filter(Boolean);
   u.profile={type:college?"college":"school",board,className:college?"College":$("classSel").value,streamKey,stream,goalKey:g,goalText,target:$("targetPercent").value,customGoal:$("customGoal").value,examKey,exam,time:$("studyTime").value,level:$("level").value,strong:$("strong").value.trim(),weak:$("weak").value.trim(),pastWork:$("pastWork").value.trim(),subjects:subs,syllabusStatus:$("syllabusStatus").value,currentSubject:$("currentSubject").value.trim(),currentTopic:$("currentTopic").value.trim(),completedChapters,goalDone:oldProfile.goalDone||false,planStart:oldProfile.planStart||new Date().toISOString(),studyDay:oldProfile.studyDay||1,cycleCount:oldProfile.cycleCount||0};
   saveState();
+  if(!window.laxivoSupabase){$("studentError").textContent="Your profile is saved on this device, but cloud sync is unavailable. Please reload and try again.";return}
+  const {error}=await window.laxivoSupabase.from("profiles").upsert({id:u.id,display_name:u.name,student_profile:u.profile},{onConflict:"id"});
+  if(error)throw error;
   closeModal("studentModal");
   renderAll();
-  toast("Profile saved — timetable, roadmap and tasks updated.");
+  toast("Profile saved to your LAXIVO account.");
   go("home");
  }catch(err){
-  console.error("LAXIVO profile save failed",err);
-  $("studentError").textContent="Profile could not finish saving: "+(err&&err.message?err.message:"Please try again.");
+  console.error("LAXIVO cloud profile save failed",err);
+  $("studentError").textContent="Saved on this device, but cloud sync failed: "+(err&&err.message?err.message:"Please try again after the database update.");
  }finally{
   if(btn){btn.disabled=false;btn.textContent="Create / Save Profile";}
  }
