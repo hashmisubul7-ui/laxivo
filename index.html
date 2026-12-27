@@ -16,6 +16,18 @@
   --danger:#c73b52;--success:#218653;--radius:22px;
 }
 *{box-sizing:border-box}
+.lesson-concept p{margin:0 0 14px;line-height:1.72}
+.lesson-concept p:last-child{margin-bottom:0}
+.lesson-formulas .formula-row{padding:12px 10px;border-bottom:1px solid var(--border);line-height:1.65}
+.lesson-formulas .formula-row:last-child{border-bottom:0}
+.lesson-formulas sup,.worked-example sup{font-size:.72em;vertical-align:super;line-height:0}
+.worked-example{margin:14px 0;padding:16px;border:1px solid var(--border);border-radius:16px;background:var(--surface2);line-height:1.65}
+.example-label{font-size:13px;font-weight:800;letter-spacing:.04em;color:var(--accent);margin-bottom:8px}
+.example-question{font-weight:700;margin-bottom:10px}
+.example-answer{padding:9px 12px;border-left:3px solid var(--accent);background:var(--surface);border-radius:8px;margin:8px 0;font-weight:700}
+.example-solution{margin-top:12px;padding-top:10px;border-top:1px solid var(--border)}
+.example-solution p{margin:7px 0 0;line-height:1.7}
+
 html,body{margin:0;min-height:100%;font-family:Inter,system-ui,-apple-system,Segoe UI,Roboto,Arial,sans-serif;background:var(--bg);color:var(--text)}
 body{transition:background .2s,color .2s}
 body[data-theme="dark"]{
@@ -1325,10 +1337,10 @@ function openStudySession(taskId){
  $("sessionMeta").textContent=`Day ${cycleDay()} • ${task.meta}`;
  const l=task.lesson;
  $("sessionBody").innerHTML=`
-  <div class="lesson-block"><h3>1. Learn</h3><p>${esc(l.concept)}</p></div>
-  <div class="lesson-block"><h3>2. Key points</h3>${l.formulas.map(x=>`<div>• ${esc(x)}</div>`).join("")}</div>
-  <div class="lesson-block"><h3>3. Worked examples with steps</h3>${String(l.example||"").split("\n\n").map(x=>`<div class="worked-example" style="white-space:pre-line;margin:10px 0;padding:10px;border:1px solid var(--line);border-radius:12px">${esc(x)}</div>`).join("")}</div>
-  <div class="lesson-block"><h3>4. Practice</h3>${l.practice.map((x,i)=>`<div class="practice-q"><b>${i+1}. ${esc(x[0])}</b><input id="practice_${i}" placeholder="Write your answer"><button class="btn" style="margin-top:7px" onclick="checkPractice(${i})">Check</button><div id="practiceResult_${i}" class="muted small" style="margin-top:6px"></div></div>`).join("")}</div>
+  <div class="lesson-block lesson-concept"><h3>1. Learn / Concept</h3>${String(l.concept||"").split(/(?<=[.!?])\s+(?=[A-Z])/).map(x=>x.trim()).filter(Boolean).map(x=>"<p>"+lessonHTML(x)+"</p>").join("")}</div>
+  <div class="lesson-block lesson-formulas"><h3>2. Key points & formulas</h3>${l.formulas.map(x=>"<div class=\"formula-row\">"+lessonHTML(x)+"</div>").join("")}</div>
+  <div class="lesson-block"><h3>3. Worked examples with steps</h3>${String(l.example||"").split("\n\n").map(x=>{const lines=x.split("\nSolution: "),head=lines[0]||"",m=head.match(/^Worked example ([A-Z]): (.*)$/),parts=(m?m[2]:head).split(" → ");return "<div class=\"worked-example\"><div class=\"example-label\">Example "+(m?m[1]:"")+"</div><div class=\"example-question\">"+lessonHTML(parts[0]||"")+"</div>"+(parts[1]?"<div class=\"example-answer\">Answer: "+lessonHTML(parts[1])+"</div>":"")+(lines[1]?"<div class=\"example-solution\"><b>Step-by-step solution</b><p>"+lessonHTML(lines[1])+"</p></div>":"")+"</div>";}).join("")}</div>
+  <div class="lesson-block"><h3>4. Practice</h3>${l.practice.map((x,i)=>"<div class=\"practice-q\"><b>"+(i+1)+". "+lessonHTML(x[0])+"</b><input id=\"practice_"+i+"\" placeholder=\"Write your answer\"><button class=\"btn\" style=\"margin-top:7px\" onclick=\"checkPractice("+i+")\">Check</button><div id=\"practiceResult_"+i+"\" class=\"muted small\" style=\"margin-top:6px\"></div></div>").join("")}</div>
   <div class="notice" style="margin-top:12px">Finish the lesson and practice before completing the task. NEXORA will record this session in your progress.</div>
   <div class="session-actions"><button class="btn primary" onclick="completeStudyTask()">✓ Complete study session</button><button class="btn" onclick="setTimer(${Math.min(180,Math.max(10,task.minutes||25))})">⏱ Start focus timer</button></div>`;
  const modal=$("studySessionModal");modal.style.setProperty("display","flex","important");modal.setAttribute("aria-hidden","false");modal.classList.add("open");modal.scrollTop=0;const box=modal.querySelector(".study-modal-box");if(box)box.scrollTop=0;
@@ -1338,7 +1350,7 @@ function checkPractice(i){
  const task=window._activeTask;if(!task)return;
  const q=task.lesson.practice?.[i];if(!q)return;
  const input=normalizeAnswer($("practice_"+i).value),expected=normalizeAnswer(q[1]);
- const aliases={"5 m/s":["5","5 m/s","5m/s"],"7 m":["7","7 m","7m"],"3 m/s²":["3","3 m/s2","3m/s2"],"2 mol":["2","2 mol"],"negative":["negative","-"],"2 and 3":["2,3","2 and 3","3,2"],"3/4":["0.75","3/4"],"4/5":["0.8","4/5"],"10 m/s":["10","10 m/s"],"kg":["kg","kilogram","kilograms"],"8":["8"],"11":["11"],"6.022 × 10²³":["6.022e23","6.022 x 10^23"]};
+ const aliases={"5 m/s":["5","5 m/s","5m/s"],"7 m":["7","7 m","7m"],"3 m/s²":["3","3 m/s2","3m/s2"],"2 mol":["2","2 mol"],"negative":["negative","-"],"2 and 3":["2,3","2 and 3","3,2"],"3/4":["0.75","3/4"],"4/5":["0.8","4/5"],"10 m/s":["10","10 m/s"],"kg":["kg","kilogram","kilograms"],"8":["8"],"11":["11"],"6.022 × 10²³":["6.022e23","6.022 x 10^23"],"Dimensional homogeneity":["homogeneity","dimensional homogeneity"]};
  const selfCheck=expected==="self-check";
  const ok=selfCheck?input.length>0:(input===expected||(aliases[q[1]]||[]).some(a=>normalizeAnswer(a)===input));
  $("practiceResult_"+i).textContent=ok?(selfCheck?"✓ Response recorded — compare it with your notes.":"✓ Correct — good."):"Not matched yet. "+(q[2]?"Review: "+q[2]:"Expected answer: "+q[1]);
@@ -1839,6 +1851,10 @@ function showBoardNextPaperChoice(){
   '</div>';
 }
 function esc(s){return String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]))}
+function lessonHTML(s){
+ const supers={"⁰":"0","¹":"1","²":"2","³":"3","⁴":"4","⁵":"5","⁶":"6","⁷":"7","⁸":"8","⁹":"9","⁻":"−"};
+ return esc(s).replace(/[⁰¹²³⁴⁵⁶⁷⁸⁹⁻]+/g,m=>"<sup>"+Array.from(m).map(c=>supers[c]||c).join("")+"</sup>");
+}
 
 function updateEducation(){
  const college=$("eduType").value==="college";$("classSel").disabled=college;$("stream").disabled=college;
