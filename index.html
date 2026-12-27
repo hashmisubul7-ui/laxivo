@@ -1348,6 +1348,13 @@ function openStudySession(taskId){
  const modal=$("studySessionModal");modal.style.setProperty("display","flex","important");modal.setAttribute("aria-hidden","false");modal.classList.add("open");modal.scrollTop=0;const box=modal.querySelector(".study-modal-box");if(box)box.scrollTop=0;
 }
 function normalizeAnswer(s){return String(s||"").toLowerCase().replace(/[−–—]/g,"-").replace(/,/g,"").replace(/\s+/g," ").trim()}
+function answersMatch(user,expected){
+ const u=normalizeAnswer(user),e=normalizeAnswer(expected);if(!u||!e)return false;if(u===e)return true;
+ // Accept a correct numerical value when the expected answer includes a unit (e.g. 36 for 36 m).
+ const numberPattern=/^[+-]?(?:\d+(?:\.\d*)?|\.\d+)(?:e[+-]?\d+)?$/i;
+ const expectedNumber=e.match(/[+-]?(?:\d+(?:\.\d*)?|\.\d+)(?:e[+-]?\d+)?/i);
+ return numberPattern.test(u)&&expectedNumber!==null&&Number(u)===Number(expectedNumber[0]);
+}
 function savePracticeMistake(task,q,chosen,correct,ok,source){
  const question=String(q?.[0]||q?.question||"").trim();if(!question)return;
  const subject=String(task?.subject||q?.subject||"").trim();
@@ -1615,8 +1622,10 @@ function generateQuestions(){
    qs=prompts.map(([q,a],i)=>({q,a,e:"Self-study prompt; check the reasoning against your course notes. Not a verified PYQ.",difficulty:i<3?"easy":i<7?"moderate":"hard"}));
  }
  // Filter by the requested level. JEE selections use the hard pool; they are not represented as verified PYQs.
- const selectedPool=(level==="easy"||level==="moderate"||level==="hard")?qs.filter(x=>x.difficulty===level):qs;
- if(selectedPool.length)qs=selectedPool;
+ const allTopicQuestions=qs.slice();
+ const selectedPool=(level==="easy"||level==="moderate"||level==="hard")?allTopicQuestions.filter(x=>x.difficulty===level):allTopicQuestions;
+ // Prioritise the selected difficulty, then use other distinct questions from the same topic if needed to meet the requested count.
+ qs=selectedPool.concat(allTopicQuestions.filter(x=>!selectedPool.includes(x))).slice(0,count);
  // Occasionally mix 1–2 unresolved questions previously missed in Today.
  const availableWrong=(userData().mistakes||[]).filter(m=>m.source==="today"&&!m.resolved&&m.question&&m.correct&&normalizeTopicKey(m.subject)===normalizeTopicKey(sub));
  let recycled=[];
@@ -1626,11 +1635,10 @@ function generateQuestions(){
   recycled=shuffledWrong.slice(0,wanted).map(m=>({q:m.question,a:m.correct,e:m.explanation||"Previously missed in Today. Revisit the approach.",topic:m.topic,subject:m.subject,sourceWrong:true}));
  }
  qs=qs.concat(recycled);
- const pool=qs.slice();
  qs=qs.slice(0,count);
  // Deterministic Fisher–Yates shuffle (avoids sort comparator randomness).
  for(let i=qs.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[qs[i],qs[j]]=[qs[j],qs[i]]}
- statusEl.textContent=(level==="jee_main"||level==="jee_advanced"?"Original JEE-oriented practice set; these are not verified PYQs. ":"Selected level: "+level.replace("_"," ")+". ")+(matched?"Questions loaded from the chapter question bank.":(qs.some(x=>String(x.e||"").includes("Self-study prompt"))?"Some items are self-study prompts, not verified PYQs.":"Chapter-specific practice questions loaded."))+" Showing "+qs.length+" of "+count+" requested questions.";
+ statusEl.textContent=(level==="jee_main"||level==="jee_advanced"?"Original JEE-oriented practice set; these are not verified PYQs. ":"Selected level: "+level.replace("_"," ")+". ")+(matched?"Questions loaded from the chapter question bank.":(qs.some(x=>String(x.e||"").includes("Self-study prompt"))?"Some items are self-study prompts, not verified PYQs.":"Chapter-specific practice questions loaded."))+" Showing "+qs.length+" of "+count+" requested questions."+(selectedPool.length<count?" (Added distinct questions from the same topic to complete the set.)":"");
  outputEl.innerHTML=qs.map((x,i)=>`<div class="question" style="margin-top:12px"><b>${i+1}. ${esc(x.q)}</b>${x.sourceWrong?'<span class="badge">Review from Today</span>':''}<input id="customAnswer_${i}" placeholder="Your answer" autocomplete="off"><button class="btn" type="button" style="margin-top:7px" onclick="checkCustomAnswer(${i})">Check answer</button><div id="customResult_${i}" class="muted small" style="margin-top:7px"></div><button class="btn small" type="button" onclick="this.nextElementSibling.classList.toggle('hidden')">Show solution / guidance</button><div class="answer hidden"><b>Answer / guidance:</b> ${esc(x.a)}<br><span class="muted">${esc(x.e)}</span></div></div>`).join("");
  if(!outputEl.innerHTML){statusEl.textContent="No questions could be generated. Please try another topic.";return}
  try{updateUserData(d=>{d.questions=qs;return d})}catch(e){}
@@ -1641,7 +1649,7 @@ function checkCustomAnswer(i){
  const value=normalizeAnswer(field.value),expected=normalizeAnswer(q.a);
  if(!value){out.textContent="Enter your answer first.";out.style.color="var(--danger)";return}
  const selfCheck=!q.a||/write|state|explain|draw|describe|create|name one|compare/i.test(String(q.a))&&String(q.e||"").includes("Self-study prompt");
- const ok=selfCheck?value.length>0:value===expected;
+ const ok=selfCheck?value.length>0:answersMatch(value,q.a);
  out.textContent=ok?(selfCheck?"Response recorded. Compare your reasoning with the guidance.":"Correct."):("Not matched. Review the solution below.");
  out.style.color=ok?"var(--success)":"var(--danger)";
  if(q.sourceWrong&&q.topic){
