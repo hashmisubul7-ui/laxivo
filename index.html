@@ -695,14 +695,16 @@ const questionBankByTopic={
    ["If the same force acts on double the mass, acceleration becomes?","Half"]
   ],
   "Units & Measurements":[
-   ["Convert 18 km/h to m/s.","5 m/s"],
-   ["Convert 54 km/h to m/s.","15 m/s"],
-   ["What is the SI unit of time?","s"],
-   ["What is the SI unit of length?","m"],
-   ["What is the SI unit of temperature?","K"],
-   ["What is the SI unit of amount of substance?","mol"],
-   ["1 m/s is equal to how many km/h?","3.6 km/h"],
-   ["Which SI base unit measures electric current?","A"]
+   ["Convert 18 km/h into m/s.","5 m/s","Multiply by 5/18: 18 × 5/18 = 5 m/s."],
+   ["What is the SI unit of time?","s","The SI base unit of time is the second (s)."],
+   ["Write the dimensional formula of force.","[M L T^-2]","From F = ma: [M] × [L T^-2] = [M L T^-2]."],
+   ["If x = a + bt + ct², write the dimensions of b and c.","[L T^-1], [L T^-2]","Every term must have dimension of length. Thus [b][T]=[L] and [c][T²]=[L]."],
+   ["Using F = Gm₁m₂/r², find the dimensions of G.","[M^-1 L^3 T^-2]","[G] = [F][r²]/[M²] = (M L T^-2)(L²)/M²."],
+   ["Check whether v² = u² + 2as is dimensionally homogeneous.","Yes","Each term has dimensions [L² T^-2], so the equation is dimensionally homogeneous."],
+   ["A vernier caliper has least count 0.01 cm. Main-scale reading is 2.4 cm and the 6th vernier division coincides. Find the reading (zero error absent).","2.46 cm","Reading = 2.4 + 6 × 0.01 = 2.46 cm."],
+   ["The radius of a sphere has a maximum percentage error of 2%. Find the maximum percentage error in its volume.","6%","V ∝ r³, so percentage error in V = 3 × 2% = 6%."],
+   ["Find the dimensions of G if the gravitational force is F = Gm₁m₂/r².","[M^-1 L^3 T^-2]","Rearrange G = Fr²/(m₁m₂), then substitute the dimensions of force, length and mass."],
+   ["A time period is given by T = k l^a g^b, where k is dimensionless. Find a and b.","a = 1/2, b = -1/2","Equating powers in [T] = [L]^a[L T^-2]^b gives a+b=0 and -2b=1."]
   ]
  },
  "Chemistry":{
@@ -1579,11 +1581,13 @@ function generateQuestions(){
  const topic=topicEl.value.trim(),sub=(subjectEl&&subjectEl.value.trim())||"the subject",count=Math.max(1,Math.min(15,Number(countEl.value)||10)),levelEl=$("qLevel"),level=levelEl?levelEl.value:"moderate";
  if(!topic){statusEl.textContent="Enter a topic first, for example Kinematics or Sets, Relations and Functions.";toast("Enter a topic first.");topicEl.focus();return}
  const norm=x=>String(x||"").toLowerCase().replace(/[^a-z0-9]+/g," ").trim();
- const wanted=norm(topic);
+ const rawWanted=norm(topic);
+ const topicAliases={"unit and dimension":"units measurements","unit dimension":"units measurements","units and dimension":"units measurements","units dimensions":"units measurements"};
+ const wanted=topicAliases[rawWanted]||rawWanted;
  const matched=Object.keys(bank).find(k=>norm(k)===wanted)
    ||Object.keys(bank).find(k=>wanted.includes(norm(k))&&norm(k).length>=5)
    ||Object.keys(bank).find(k=>norm(k).includes(wanted)&&wanted.length>=5);
- let qs=matched?(bank[matched]||[]).map((x,i)=>({q:x[0],a:x[1],e:x[2]||"Built-in practice question.",difficulty:["easy","moderate","hard"][i%3]})):[];
+ let qs=matched?(bank[matched]||[]).map((x,i)=>({q:x[0],a:x[1],e:x[2]||"Built-in practice question.",difficulty:i<2?"easy":i<7?"moderate":"hard"})):[];
  // If the topic exists in the chapter-specific PCM bank, use its actual questions.
  if(!qs.length){
    try{
@@ -1611,7 +1615,7 @@ function generateQuestions(){
    qs=prompts.map(([q,a],i)=>({q,a,e:"Self-study prompt; check the reasoning against your course notes. Not a verified PYQ.",difficulty:i<3?"easy":i<7?"moderate":"hard"}));
  }
  // Filter by the requested level. JEE selections use the hard pool; they are not represented as verified PYQs.
- const selectedPool=(level==="easy"||level==="moderate"||level==="hard")?qs.filter(x=>x.difficulty===level):qs.filter(x=>x.difficulty==="hard");
+ const selectedPool=(level==="easy"||level==="moderate"||level==="hard")?qs.filter(x=>x.difficulty===level):qs;
  if(selectedPool.length)qs=selectedPool;
  // Occasionally mix 1–2 unresolved questions previously missed in Today.
  const availableWrong=(userData().mistakes||[]).filter(m=>m.source==="today"&&!m.resolved&&m.question&&m.correct&&normalizeTopicKey(m.subject)===normalizeTopicKey(sub));
@@ -1626,7 +1630,7 @@ function generateQuestions(){
  qs=qs.slice(0,count);
  // Deterministic Fisher–Yates shuffle (avoids sort comparator randomness).
  for(let i=qs.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[qs[i],qs[j]]=[qs[j],qs[i]]}
- statusEl.textContent=(level==="jee_main"||level==="jee_advanced"?"JEE-level target selected; current question-bank coverage is limited and these are not verified PYQs. ":"Selected level: "+level.replace("_"," ")+". ")+(matched?"Questions loaded from the built-in topic bank.":(qs.some(x=>String(x.e||"").includes("Self-study prompt"))?"Some items are self-study prompts, not verified PYQs.":"Chapter-specific practice questions loaded."));
+ statusEl.textContent=(level==="jee_main"||level==="jee_advanced"?"Original JEE-oriented practice set; these are not verified PYQs. ":"Selected level: "+level.replace("_"," ")+". ")+(matched?"Questions loaded from the chapter question bank.":(qs.some(x=>String(x.e||"").includes("Self-study prompt"))?"Some items are self-study prompts, not verified PYQs.":"Chapter-specific practice questions loaded."))+" Showing "+qs.length+" of "+count+" requested questions.";
  outputEl.innerHTML=qs.map((x,i)=>`<div class="question" style="margin-top:12px"><b>${i+1}. ${esc(x.q)}</b>${x.sourceWrong?'<span class="badge">Review from Today</span>':''}<input id="customAnswer_${i}" placeholder="Your answer" autocomplete="off"><button class="btn" type="button" style="margin-top:7px" onclick="checkCustomAnswer(${i})">Check answer</button><div id="customResult_${i}" class="muted small" style="margin-top:7px"></div><button class="btn small" type="button" onclick="this.nextElementSibling.classList.toggle('hidden')">Show solution / guidance</button><div class="answer hidden"><b>Answer / guidance:</b> ${esc(x.a)}<br><span class="muted">${esc(x.e)}</span></div></div>`).join("");
  if(!outputEl.innerHTML){statusEl.textContent="No questions could be generated. Please try another topic.";return}
  try{updateUserData(d=>{d.questions=qs;return d})}catch(e){}
