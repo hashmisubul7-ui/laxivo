@@ -519,7 +519,7 @@ async function logout(){
  catch(e){toast("Could not sign out. Please try again.");return}
  state.current=null;saveState();$("app").classList.add("hidden");$("landing").classList.remove("hidden");window.scrollTo(0,0);toast("Logged out")
 }
-if(current())enterApp();
+
 async function initializeLaxivoSupabase(){
  try{
   if(!window.supabase||typeof window.supabase.createClient!=="function"){
@@ -1946,6 +1946,9 @@ function renderProfile(){
  $("profileRows").innerHTML=rows.filter(x=>x[1]).map(x=>`<div class="profile-row"><span>${esc(x[0])}</span><b>${esc(x[1])}</b></div>`).join("");
 }
 window.addEventListener("click",e=>{if(e.target.classList.contains("modal"))e.target.classList.remove("open")});
+// Start an existing local session only after all app constants and functions initialize.
+if(current())enterApp();
+
 </script>
 
 <div id="studySessionModal" class="study-modal" aria-hidden="true">
