@@ -649,7 +649,7 @@ function currentDayComplete(){
  return tasks.length>0 && tasks.every(t=>done[t.id]===true);
 }
 function completedSessionCount(){return Object.values(userData().tasks||{}).filter(Boolean).length}
-const curriculumCatalog={
+var curriculumCatalog={
  "JEE Main":{subjects:["Mathematics","Physics","Chemistry"],topics:{"Mathematics":["Sets, Relations & Functions","Quadratic Equations","Trigonometry","Sequences & Series","Coordinate Geometry"],"Physics":["Units & Measurements","Kinematics","Newton's Laws","Work, Energy & Power","Rotational Motion"],"Chemistry":["Some Basic Concepts of Chemistry","Atomic Structure","Chemical Bonding","Thermodynamics","Equilibrium"]}},
  "JEE Advanced":{subjects:["Mathematics","Physics","Chemistry"],topics:{"Mathematics":["Sets, Relations & Functions","Quadratic Equations","Trigonometry","Sequences & Series","Coordinate Geometry"],"Physics":["Units & Measurements","Kinematics","Newton's Laws","Work, Energy & Power","Rotational Motion"],"Chemistry":["Some Basic Concepts of Chemistry","Atomic Structure","Chemical Bonding","Thermodynamics","Equilibrium"]}},
  "NEET":{subjects:["Physics","Chemistry","Biology"],topics:{"Physics":["Units & Measurements","Kinematics","Newton's Laws","Work, Energy & Power"],"Chemistry":["Some Basic Concepts of Chemistry","Atomic Structure","Chemical Bonding","Thermodynamics"],"Biology":["The Living World","Cell: The Unit of Life","Biomolecules","Human Physiology"]}},
@@ -738,7 +738,7 @@ const questionBankByTopic={
   ]
  }
 };
-function curriculumForProfile(p){return curriculumCatalog[String(p?.exam||p?.examKey||"")]||null}
+function curriculumForProfile(p){return (curriculumCatalog&&curriculumCatalog[String(p?.exam||p?.examKey||"")])||null}
 function curriculumSubjects(p){const c=curriculumForProfile(p);return c?c.subjects:null}
 const knowledgeBank={
  "Physics":{
@@ -1840,7 +1840,7 @@ function updateGoal(){
 $("exam").addEventListener("change",()=>{$("otherExamField").classList.toggle("hidden",$("exam").value!=="Other");renderSubjects()});
 function renderSubjects(){
  const college=$("eduType").value==="college",stream=$("stream").value,exam=$("exam")?.value||"";
- const catalog=($("goal")?.value==="competitive"&&curriculumCatalog[exam])?curriculumCatalog[exam].subjects:null;
+ const catalog=($("goal")?.value==="competitive"&&curriculumCatalog&&curriculumCatalog[exam])?curriculumCatalog[exam].subjects:null;
  let a=catalog?[...catalog,"Other"]:
  college?["Physics","Chemistry","Mathematics","Biology","English","Computer Science","Other"]:
  stream==="maths"?["Mathematics","Physics","Chemistry","English","Computer Science","Physical Education","Other"]:
