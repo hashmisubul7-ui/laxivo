@@ -1583,7 +1583,7 @@ function generateQuestions(){
  const matched=Object.keys(bank).find(k=>norm(k)===wanted)
    ||Object.keys(bank).find(k=>wanted.includes(norm(k))&&norm(k).length>=5)
    ||Object.keys(bank).find(k=>norm(k).includes(wanted)&&wanted.length>=5);
- let qs=matched?(bank[matched]||[]).map(x=>({q:x[0],a:x[1],e:x[2]||"Built-in practice question."})):[];
+ let qs=matched?(bank[matched]||[]).map((x,i)=>({q:x[0],a:x[1],e:x[2]||"Built-in practice question.",difficulty:["easy","moderate","hard"][i%3]})):[];
  // If the topic exists in the chapter-specific PCM bank, use its actual questions.
  if(!qs.length){
    try{
@@ -1592,7 +1592,7 @@ function generateQuestions(){
     const chapters=chosen?subjectsBank[chosen]:{};
     const chapter=Object.keys(chapters).find(k=>norm(k)===wanted);
     const item=chapter&&chapters[chapter];
-    if(item&&Array.isArray(item.q))qs=item.q.map(x=>({q:x[0],a:x[1],e:"Chapter-specific NEXORA practice question."}));
+    if(item&&Array.isArray(item.q))qs=item.q.map((x,i)=>({q:x[0],a:x[1],e:"Chapter-specific LAXIVO practice question.",difficulty:i<2?"easy":i<4?"moderate":"hard"}));
    }catch(e){}
  }
  if(!qs.length){
@@ -1608,8 +1608,11 @@ function generateQuestions(){
     [`What diagram, graph, or representation can explain ${topic}?`,"Draw or describe it and explain what each part means."],
     [`Write a challenge question combining two ideas from ${topic}.`,"Show the steps and verify the final answer."]
    ];
-   qs=prompts.map(([q,a])=>({q,a,e:"Self-study prompt; check the reasoning against your course notes. Not a verified PYQ."}));
+   qs=prompts.map(([q,a],i)=>({q,a,e:"Self-study prompt; check the reasoning against your course notes. Not a verified PYQ.",difficulty:i<3?"easy":i<7?"moderate":"hard"}));
  }
+ // Filter by the requested level. JEE selections use the hard pool; they are not represented as verified PYQs.
+ const selectedPool=(level==="easy"||level==="moderate"||level==="hard")?qs.filter(x=>x.difficulty===level):qs.filter(x=>x.difficulty==="hard");
+ if(selectedPool.length)qs=selectedPool;
  // Occasionally mix 1–2 unresolved questions previously missed in Today.
  const availableWrong=(userData().mistakes||[]).filter(m=>m.source==="today"&&!m.resolved&&m.question&&m.correct&&normalizeTopicKey(m.subject)===normalizeTopicKey(sub));
  let recycled=[];
@@ -1620,11 +1623,10 @@ function generateQuestions(){
  }
  qs=qs.concat(recycled);
  const pool=qs.slice();
- while(qs.length<count&&pool.length)qs=qs.concat(pool.slice(0,Math.min(count-qs.length,pool.length)));
  qs=qs.slice(0,count);
  // Deterministic Fisher–Yates shuffle (avoids sort comparator randomness).
  for(let i=qs.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[qs[i],qs[j]]=[qs[j],qs[i]]}
- statusEl.textContent=matched?"Practice questions loaded from NEXORA's built-in topic bank.":(qs.some(x=>String(x.e||"").includes("Self-study prompt"))?"Generated self-study prompts. They are not verified PYQs.":"Chapter-specific practice questions loaded.");
+ statusEl.textContent=(level==="jee_main"||level==="jee_advanced"?"JEE-level target selected; current question-bank coverage is limited and these are not verified PYQs. ":"Selected level: "+level.replace("_"," ")+". ")+(matched?"Questions loaded from the built-in topic bank.":(qs.some(x=>String(x.e||"").includes("Self-study prompt"))?"Some items are self-study prompts, not verified PYQs.":"Chapter-specific practice questions loaded."));
  outputEl.innerHTML=qs.map((x,i)=>`<div class="question" style="margin-top:12px"><b>${i+1}. ${esc(x.q)}</b>${x.sourceWrong?'<span class="badge">Review from Today</span>':''}<input id="customAnswer_${i}" placeholder="Your answer" autocomplete="off"><button class="btn" type="button" style="margin-top:7px" onclick="checkCustomAnswer(${i})">Check answer</button><div id="customResult_${i}" class="muted small" style="margin-top:7px"></div><button class="btn small" type="button" onclick="this.nextElementSibling.classList.toggle('hidden')">Show solution / guidance</button><div class="answer hidden"><b>Answer / guidance:</b> ${esc(x.a)}<br><span class="muted">${esc(x.e)}</span></div></div>`).join("");
  if(!outputEl.innerHTML){statusEl.textContent="No questions could be generated. Please try another topic.";return}
  try{updateUserData(d=>{d.questions=qs;return d})}catch(e){}
