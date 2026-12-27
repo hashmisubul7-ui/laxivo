@@ -1570,7 +1570,18 @@ function renderStudy(){
 }
 const bank={
  "newton's laws":[["A 5 kg block has net force 20 N. Find acceleration.","4 m/s²","a=F/m"],["A body moves with constant velocity. What is its net force?","0 N","constant velocity means zero acceleration"],["10 N and 6 N act oppositely on 2 kg. Find acceleration.","2 m/s²","net force=4 N; a=4/2"]],
- "kinematics":[["A car starts from rest with a=2 m/s² for 5 s. Find final velocity.","10 m/s","v=u+at"],["u=5 m/s, a=2 m/s², t=4 s. Find displacement.","36 m","s=ut+½at²"],["What does zero acceleration mean for velocity?","Velocity remains constant.","acceleration is the rate of change of velocity"]],
+ "kinematics":[
+  ["A car starts from rest with acceleration 2 m/s² for 5 s. Find its final velocity.","10 m/s","v=u+at=0+2×5=10 m/s."],
+  ["A particle has initial velocity 5 m/s and acceleration 2 m/s² for 4 s. Find displacement.","36 m","s=ut+½at²=5×4+½×2×16=36 m."],
+  ["A body moving at 20 m/s is brought to rest uniformly in 5 s. Find acceleration.","-4 m/s²","a=(v-u)/t=(0-20)/5=-4 m/s²."],
+  ["A car covers 150 m in 10 s at uniform speed. Find its speed.","15 m/s","Speed=distance/time=150/10=15 m/s."],
+  ["A body starts from rest and covers 50 m in 5 s with uniform acceleration. Find acceleration.","4 m/s²","s=ut+½at²; 50=0+½a×25, so a=4 m/s²."],
+  ["The velocity of a particle changes from 8 m/s to 20 m/s in 4 s. Find average acceleration.","3 m/s²","a=(20-8)/4=3 m/s²."],
+  ["A body moves 12 m east and then 5 m west. Find its displacement.","7 m east","Displacement is the vector sum: 12 east−5 west=7 m east."],
+  ["What does the slope of a velocity-time graph represent?","Acceleration","Slope=change in velocity/change in time."],
+  ["A particle has constant velocity 6 m/s for 8 s. Find displacement.","48 m","For constant velocity, displacement=vt=6×8=48 m."],
+  ["A stone is dropped from rest. Taking g=10 m/s², find its speed after 3 s.","30 m/s","v=u+gt=0+10×3=30 m/s downward."]
+ ],
  "quadratic equations":[["Solve x²−5x+6=0.","x=2,3","factor into (x−2)(x−3)"],["For x²+4x+4=0, nature of roots?","Equal real roots","discriminant is zero"],["For x²−7x+10=0, sum of roots?","7","sum = −b/a"]],
  "trigonometry":[["Find sin 30°.","1/2","standard value"],["If tan θ=1 and θ is acute, θ=?","45°","tan 45°=1"],["Simplify sin²θ+cos²θ.","1","fundamental identity"]],
  "mole concept":[["Particles in one mole?","6.022×10²³","Avogadro constant"],["Moles in 18 g water if molar mass is 18 g/mol?","1 mol","n=mass/molar mass"],["Molar mass of CO₂?","44 g/mol","12+2×16"]]
