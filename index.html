@@ -255,7 +255,7 @@ body[data-theme="dark"] .page-title{color:#f2f8ff}
   <div class="study-card card"><h3>⏱️ Focus Timer</h3><div id="timer" class="timer">25:00</div><div class="preset"><button class="btn" onclick="setTimer(25)">25m</button><button class="btn" onclick="setTimer(60)">1h</button><button class="btn" onclick="setTimer(120)">2h</button><button class="btn" onclick="setTimer(240)">4h</button><button class="btn" onclick="setTimer(480)">8h</button><button class="btn" onclick="setTimer(1440)">24h</button></div><div style="display:grid;grid-template-columns:1fr auto;gap:8px"><input id="customTimer" type="number" min="5" max="1440" placeholder="5–1440 minutes"><button class="btn" onclick="setCustomTimer()">Set</button></div><div class="timer-controls" style="margin-top:10px"><button class="btn primary" onclick="startTimer()">▶ Start</button><button class="btn" onclick="pauseTimer()">⏸ Pause</button><button class="btn" onclick="resetTimer()">↻ Reset</button></div></div>
   <div class="study-card card"><h3>📷 Ask a Doubt</h3><textarea id="doubtText" placeholder="Type your doubt..."></textarea><label class="btn" style="display:block;text-align:center;margin-top:8px">📷 Add question photo<input id="doubtPhoto" type="file" accept="image/*" capture="environment" hidden onchange="previewPhoto()"></label><img id="doubtPreview" class="hidden" style="max-width:100%;max-height:220px;border-radius:12px;margin-top:10px"><button class="btn primary" style="margin-top:10px;width:100%" onclick="saveDoubt()">Save Doubt</button><div id="doubts" style="margin-top:12px"></div></div>
   <div class="study-card card"><h3>📝 Study Notes</h3><textarea id="studyNote" placeholder="What did you learn? Mistakes to revise? Questions for later?"></textarea><button class="btn primary" style="margin-top:10px" onclick="saveNote()">Save Note</button><div id="notes" style="margin-top:12px"></div></div>
-  <div class="study-card card"><h3>📚 Question / PYQ Lab</h3><p class="muted small">Enter a topic. Known topics use built-in practice questions; other topics receive clearly-labelled practice prompts. They are not claimed as verified PYQs.</p><div class="form-grid"><label class="field"><span>Subject</span><input id="qSubject" placeholder="Physics"></label><label class="field"><span>Topic</span><input id="qTopic" placeholder="Newton's Laws"></label><label class="field"><span>Level</span><select id="qLevel"><option>Class level</option><option>School exam</option><option>JEE Main</option><option>JEE Advanced</option></select></label><label class="field"><span>Questions</span><select id="qCount"><option>5</option><option selected>10</option><option>15</option></select></label></div><button id="generateQuestionsBtn" class="btn primary" type="button" style="width:100%" onclick="if(this.dataset.nexoraClickHandled==='1'){delete this.dataset.nexoraClickHandled;return false} if(window.generateQuestions){window.generateQuestions()}else{document.getElementById('qStatus').textContent='Question generator did not load. Refresh the page and try again.'} return false;">Generate Questions</button><div id="qStatus" class="muted small" style="margin-top:10px"></div><div id="questions" class="question-box"></div></div>
+  <div class="study-card card"><h3>📚 Question / PYQ Lab</h3><p class="muted small">Enter a topic. Known topics use built-in practice questions; other topics receive clearly-labelled practice prompts. They are not claimed as verified PYQs.</p><div class="form-grid"><label class="field"><span>Subject</span><input id="qSubject" placeholder="Physics"></label><label class="field"><span>Topic</span><input id="qTopic" placeholder="Newton's Laws"></label><label class="field"><span>Level</span><select id="qLevel"><option value="easy">Easy</option><option value="moderate" selected>Moderate</option><option value="hard">Hard</option><option value="jee_main">JEE Main</option><option value="jee_advanced">JEE Advanced</option></select></label><label class="field"><span>Questions</span><select id="qCount"><option>5</option><option selected>10</option><option>15</option></select></label></div><button id="generateQuestionsBtn" class="btn primary" type="button" style="width:100%" onclick="if(this.dataset.nexoraClickHandled==='1'){delete this.dataset.nexoraClickHandled;return false} if(window.generateQuestions){window.generateQuestions()}else{document.getElementById('qStatus').textContent='Question generator did not load. Refresh the page and try again.'} return false;">Generate Questions</button><div id="qStatus" class="muted small" style="margin-top:10px"></div><div id="questions" class="question-box"></div><div id="weakPractice"></div></div>
  </div>
 </section>
 
@@ -1279,7 +1279,7 @@ function lessonForTopic(subject,requestedTopic){
 
 function normalizeTopicKey(s){return String(s||"").toLowerCase().replace(/[^a-z0-9]+/g," ").trim()}
 function topicWeaknesses(){
- const rows=userData().mistakes||[],map={};
+ const rows=(userData().mistakes||[]).filter(m=>!m.resolved),map={};
  rows.forEach(m=>{
   const subject=String(m.subject||"").trim(),topic=String(m.topic||"").trim();
   if(!subject||!topic)return;
@@ -1346,6 +1346,24 @@ function openStudySession(taskId){
  const modal=$("studySessionModal");modal.style.setProperty("display","flex","important");modal.setAttribute("aria-hidden","false");modal.classList.add("open");modal.scrollTop=0;const box=modal.querySelector(".study-modal-box");if(box)box.scrollTop=0;
 }
 function normalizeAnswer(s){return String(s||"").toLowerCase().replace(/[−–—]/g,"-").replace(/,/g,"").replace(/\s+/g," ").trim()}
+function savePracticeMistake(task,q,chosen,correct,ok,source){
+ const question=String(q?.[0]||q?.question||"").trim();if(!question)return;
+ const subject=String(task?.subject||q?.subject||"").trim();
+ const topic=String(task?.topic||task?.title||q?.topic||"").trim();
+ const key=normalizeTopicKey(question);
+ updateUserData(d=>{
+  d.mistakes=d.mistakes||[];
+  let row=d.mistakes.find(x=>x.source==="today"&&normalizeTopicKey(x.question)===key&&normalizeTopicKey(x.topic)===normalizeTopicKey(topic));
+  if(ok){
+   if(row){row.resolved=true;row.resolvedAt=new Date().toISOString();row.lastCorrect=chosen;}
+  }else if(row){
+   row.resolved=false;row.attempts=(row.attempts||1)+1;row.chosen=chosen;row.date=new Date().toISOString();
+  }else{
+   d.mistakes.unshift({source:source||"today",subject,topic,question,correct,chosen,explanation:String(q?.[2]||q?.explanation||""),difficulty:String(q?.difficulty||"moderate"),attempts:1,resolved:false,date:new Date().toISOString()});
+  }
+  return d;
+ });
+}
 function checkPractice(i){
  const task=window._activeTask;if(!task)return;
  const q=task.lesson.practice?.[i];if(!q)return;
@@ -1353,6 +1371,8 @@ function checkPractice(i){
  const aliases={"5 m/s":["5","5 m/s","5m/s"],"7 m":["7","7 m","7m"],"3 m/s²":["3","3 m/s2","3m/s2"],"2 mol":["2","2 mol"],"negative":["negative","-"],"2 and 3":["2,3","2 and 3","3,2"],"3/4":["0.75","3/4"],"4/5":["0.8","4/5"],"10 m/s":["10","10 m/s"],"kg":["kg","kilogram","kilograms"],"8":["8"],"11":["11"],"6.022 × 10²³":["6.022e23","6.022 x 10^23"],"Dimensional homogeneity":["homogeneity","dimensional homogeneity"]};
  const selfCheck=expected==="self-check";
  const ok=selfCheck?input.length>0:(input===expected||(aliases[q[1]]||[]).some(a=>normalizeAnswer(a)===input));
+ if(!input){$("practiceResult_"+i).textContent="Enter your answer first.";$("practiceResult_"+i).style.color="var(--danger)";return}
+ savePracticeMistake(task,q,input,q[1],ok,"today");
  $("practiceResult_"+i).textContent=ok?(selfCheck?"✓ Response recorded — compare it with your notes.":"✓ Correct — good."):"Not matched yet. "+(q[2]?"Review: "+q[2]:"Expected answer: "+q[1]);
  $("practiceResult_"+i).style.color=ok?"var(--success)":"var(--danger)";
 }
@@ -1536,6 +1556,8 @@ function renderStudy(){
  const d=userData();
  $("doubts").innerHTML=(d.doubts||[]).slice(0,8).map((x,i)=>`<div class="card" style="padding:12px;margin-top:8px"><b>Doubt ${i+1}</b><div class="muted small">${new Date(x.date).toLocaleString()}</div>${x.text?`<p>${esc(x.text)}</p>`:""}${x.photo?`<img src="${x.photo}" style="max-width:100%;max-height:180px;border-radius:10px">`:""}<div class="lesson-block"><b>Solution status</b><p class="muted small">${x.solution?esc(x.solution):"No automatic solution yet. This offline build saves the doubt; connect the NEXORA answer backend to generate an actual AI solution."}</p></div></div>`).join("")||'<div class="muted small">No saved doubts.</div>';
  $("notes").innerHTML=(d.notes||[]).slice(0,8).map(x=>`<div class="card" style="padding:12px;margin-top:8px"><div class="muted small">${new Date(x.date).toLocaleString()}</div>${esc(x.text)}</div>`).join("")||'<div class="muted small">No saved notes.</div>';
+ const weak=topicWeaknesses().slice(0,6),box=$("weakPractice");
+ if(box)box.innerHTML=weak.length?'<div class="card" style="padding:14px;margin-top:12px"><h3 style="margin-top:0">🎯 Weak Topics Practice</h3><p class="muted small">Topics with unresolved mistakes. Start a focused custom practice set.</p>'+weak.map(x=>'<div class="profile-row" style="gap:10px"><span><b>'+esc(x.subject)+' — '+esc(x.topic)+'</b><div class="muted small">'+x.count+' unresolved mistake'+(x.count===1?'':'s')+'</div></span><button class="btn small" onclick="startWeakPractice(\''+esc(x.subject).replace(/'/g,"\\'")+'\',\''+esc(x.topic).replace(/'/g,"\\'")+'\')">Practice</button></div>').join('')+'</div>':'<div class="card" style="padding:14px;margin-top:12px"><h3 style="margin-top:0">🎯 Weak Topics Practice</h3><p class="muted small">No weak topics detected yet. Your incorrect answers from Today and tests will appear here.</p></div>';
 }
 const bank={
  "newton's laws":[["A 5 kg block has net force 20 N. Find acceleration.","4 m/s²","a=F/m"],["A body moves with constant velocity. What is its net force?","0 N","constant velocity means zero acceleration"],["10 N and 6 N act oppositely on 2 kg. Find acceleration.","2 m/s²","net force=4 N; a=4/2"]],
@@ -1544,10 +1566,17 @@ const bank={
  "trigonometry":[["Find sin 30°.","1/2","standard value"],["If tan θ=1 and θ is acute, θ=?","45°","tan 45°=1"],["Simplify sin²θ+cos²θ.","1","fundamental identity"]],
  "mole concept":[["Particles in one mole?","6.022×10²³","Avogadro constant"],["Moles in 18 g water if molar mass is 18 g/mol?","1 mol","n=mass/molar mass"],["Molar mass of CO₂?","44 g/mol","12+2×16"]]
 };
+function startWeakPractice(subject,topic){
+ const se=$("qSubject"),te=$("qTopic"),le=$("qLevel"),co=$("qCount");
+ if(se)se.value=subject;if(te)te.value=topic;if(le)le.value="moderate";if(co)co.value="10";
+ generateQuestions();
+ const q=$("qTopic");if(q)q.scrollIntoView({behavior:"smooth",block:"center"});
+}
+window.startWeakPractice=startWeakPractice;
 function generateQuestions(){
  const topicEl=$("qTopic"),subjectEl=$("qSubject"),countEl=$("qCount"),statusEl=$("qStatus"),outputEl=$("questions");
  if(!topicEl||!countEl||!statusEl||!outputEl){toast("Question Lab could not load. Refresh the page and try again.");return}
- const topic=topicEl.value.trim(),sub=(subjectEl&&subjectEl.value.trim())||"the subject",count=Math.max(1,Math.min(15,Number(countEl.value)||10));
+ const topic=topicEl.value.trim(),sub=(subjectEl&&subjectEl.value.trim())||"the subject",count=Math.max(1,Math.min(15,Number(countEl.value)||10)),levelEl=$("qLevel"),level=levelEl?levelEl.value:"moderate";
  if(!topic){statusEl.textContent="Enter a topic first, for example Kinematics or Sets, Relations and Functions.";toast("Enter a topic first.");topicEl.focus();return}
  const norm=x=>String(x||"").toLowerCase().replace(/[^a-z0-9]+/g," ").trim();
  const wanted=norm(topic);
@@ -1581,16 +1610,39 @@ function generateQuestions(){
    ];
    qs=prompts.map(([q,a])=>({q,a,e:"Self-study prompt; check the reasoning against your course notes. Not a verified PYQ."}));
  }
+ // Occasionally mix 1–2 unresolved questions previously missed in Today.
+ const availableWrong=(userData().mistakes||[]).filter(m=>m.source==="today"&&!m.resolved&&m.question&&m.correct&&normalizeTopicKey(m.subject)===normalizeTopicKey(sub));
+ let recycled=[];
+ if(availableWrong.length&&count>=5&&Math.random()<0.35){
+  const wanted=Math.min(availableWrong.length,Math.random()<0.55?1:2);
+  const shuffledWrong=availableWrong.slice().sort(()=>Math.random()-.5);
+  recycled=shuffledWrong.slice(0,wanted).map(m=>({q:m.question,a:m.correct,e:m.explanation||"Previously missed in Today. Revisit the approach.",topic:m.topic,subject:m.subject,sourceWrong:true}));
+ }
+ qs=qs.concat(recycled);
  const pool=qs.slice();
  while(qs.length<count&&pool.length)qs=qs.concat(pool.slice(0,Math.min(count-qs.length,pool.length)));
  qs=qs.slice(0,count);
  // Deterministic Fisher–Yates shuffle (avoids sort comparator randomness).
  for(let i=qs.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[qs[i],qs[j]]=[qs[j],qs[i]]}
  statusEl.textContent=matched?"Practice questions loaded from NEXORA's built-in topic bank.":(qs.some(x=>String(x.e||"").includes("Self-study prompt"))?"Generated self-study prompts. They are not verified PYQs.":"Chapter-specific practice questions loaded.");
- outputEl.innerHTML=qs.map((x,i)=>`<div class="question"><b>${i+1}. ${esc(x.q)}</b><button class="btn" type="button" onclick="this.nextElementSibling.classList.toggle('hidden')">Show answer / guidance</button><div class="answer hidden"><b>Answer / guidance:</b> ${esc(x.a)}<br><span class="muted">${esc(x.e)}</span></div></div>`).join("");
+ outputEl.innerHTML=qs.map((x,i)=>`<div class="question" style="margin-top:12px"><b>${i+1}. ${esc(x.q)}</b>${x.sourceWrong?'<span class="badge">Review from Today</span>':''}<input id="customAnswer_${i}" placeholder="Your answer" autocomplete="off"><button class="btn" type="button" style="margin-top:7px" onclick="checkCustomAnswer(${i})">Check answer</button><div id="customResult_${i}" class="muted small" style="margin-top:7px"></div><button class="btn small" type="button" onclick="this.nextElementSibling.classList.toggle('hidden')">Show solution / guidance</button><div class="answer hidden"><b>Answer / guidance:</b> ${esc(x.a)}<br><span class="muted">${esc(x.e)}</span></div></div>`).join("");
  if(!outputEl.innerHTML){statusEl.textContent="No questions could be generated. Please try another topic.";return}
  try{updateUserData(d=>{d.questions=qs;return d})}catch(e){}
 }
+function checkCustomAnswer(i){
+ const qs=userData().questions||[],q=qs[i];if(!q)return;
+ const field=$("customAnswer_"+i),out=$("customResult_"+i);if(!field||!out)return;
+ const value=normalizeAnswer(field.value),expected=normalizeAnswer(q.a);
+ if(!value){out.textContent="Enter your answer first.";out.style.color="var(--danger)";return}
+ const selfCheck=!q.a||/write|state|explain|draw|describe|create|name one|compare/i.test(String(q.a))&&String(q.e||"").includes("Self-study prompt");
+ const ok=selfCheck?value.length>0:value===expected;
+ out.textContent=ok?(selfCheck?"Response recorded. Compare your reasoning with the guidance.":"Correct."):("Not matched. Review the solution below.");
+ out.style.color=ok?"var(--success)":"var(--danger)";
+ if(q.sourceWrong&&q.topic){
+  savePracticeMistake({subject:q.subject,topic:q.topic},[q.q,q.a,q.e],value,q.a,ok,"custom");
+ }
+}
+window.checkCustomAnswer=checkCustomAnswer;
 window.generateQuestions=generateQuestions;
 // Delegated click handling is attached immediately, so it still works if this
 // script executes after DOMContentLoaded or the Question Lab is re-rendered.
