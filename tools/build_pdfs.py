@@ -17,10 +17,13 @@ from reportlab.lib.enums import TA_CENTER, TA_LEFT
 from reportlab.lib.pagesizes import A4
 from reportlab.lib.styles import getSampleStyleSheet, ParagraphStyle
 from reportlab.lib.units import mm
+from reportlab.pdfbase import pdfmetrics
+from reportlab.pdfbase.ttfonts import TTFont
 from reportlab.platypus import (
     SimpleDocTemplate, Paragraph, Spacer, PageBreak, Table, TableStyle,
     KeepTogether, HRFlowable
 )
+from reportlab.platypus.tableofcontents import TableOfContents
 
 ROOT = Path(__file__).resolve().parents[1]
 CONTENT_DIR = ROOT / "content" / "chapters"
@@ -31,49 +34,84 @@ PALE = colors.HexColor("#EAF3FB")
 MUTED = colors.HexColor("#62748A")
 
 
+def register_fonts():
+    """Use an embedded Unicode font so Greek letters and math symbols render reliably."""
+    regular = "/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf"
+    bold = "/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf"
+    if Path(regular).exists() and Path(bold).exists():
+        pdfmetrics.registerFont(TTFont("LaxivoSans", regular))
+        pdfmetrics.registerFont(TTFont("LaxivoSans-Bold", bold))
+        pdfmetrics.registerFontFamily(
+            "LaxivoSans", normal="LaxivoSans", bold="LaxivoSans-Bold",
+            italic="LaxivoSans", boldItalic="LaxivoSans-Bold"
+        )
+        return "LaxivoSans", "LaxivoSans-Bold"
+    return "Helvetica", "Helvetica-Bold"
+
+
+FONT, FONT_BOLD = register_fonts()
+
+
 def clean_markup(value: object) -> str:
-    """Escape ordinary text while allowing a small, explicit inline markup set."""
-    text = str(value or "")
-    text = escape(text)
+    """Escape text and convert simple math notation to ReportLab inline markup."""
+    text = escape(str(value or ""))
     text = re.sub(r"\*\*(.+?)\*\*", r"<b>\1</b>", text)
     text = re.sub(r"\*(.+?)\*", r"<i>\1</i>", text)
+    text = re.sub(r"\^(-?\d+)", r"<super>\1</super>", text)
+    text = re.sub(r"_(-?\d+)", r"<sub>\1</sub>", text)
     return text.replace("\n", "<br/>")
+
+
+class LaxivoDocTemplate(SimpleDocTemplate):
+    """Collect section headings for a clickable/page-numbered contents list."""
+    def afterFlowable(self, flowable):
+        if not isinstance(flowable, Paragraph):
+            return
+        style_name = flowable.style.name
+        if style_name not in ("LaxivoH1", "LaxivoH2"):
+            return
+        text = flowable.getPlainText()
+        key = f"toc-{self.page}-{abs(hash((text, self.page)))}"
+        self.canv.bookmarkPage(key)
+        level = 0 if style_name == "LaxivoH1" else 1
+        self.canv.addOutlineEntry(text, key, level=level, closed=False)
+        self.notify("TOCEntry", (level, text, self.page, key))
 
 
 def make_styles():
     base = getSampleStyleSheet()
     return {
         "cover": ParagraphStyle(
-            "LaxivoCover", parent=base["Title"], fontName="Helvetica-Bold",
+            "LaxivoCover", parent=base["Title"], fontName=FONT_BOLD,
             fontSize=27, leading=33, textColor=NAVY, alignment=TA_LEFT,
             spaceAfter=12
         ),
         "subtitle": ParagraphStyle(
-            "LaxivoSubtitle", parent=base["Normal"], fontSize=12,
+            "LaxivoSubtitle", parent=base["Normal"], fontName=FONT, fontSize=12,
             leading=18, textColor=MUTED, spaceAfter=8
         ),
         "h1": ParagraphStyle(
-            "LaxivoH1", parent=base["Heading1"], fontName="Helvetica-Bold",
+            "LaxivoH1", parent=base["Heading1"], fontName=FONT_BOLD,
             fontSize=18, leading=23, textColor=NAVY, spaceBefore=14, spaceAfter=9
         ),
         "h2": ParagraphStyle(
-            "LaxivoH2", parent=base["Heading2"], fontName="Helvetica-Bold",
+            "LaxivoH2", parent=base["Heading2"], fontName=FONT_BOLD,
             fontSize=12, leading=16, textColor=BLUE, spaceBefore=10, spaceAfter=5
         ),
         "body": ParagraphStyle(
-            "LaxivoBody", parent=base["BodyText"], fontSize=9.5,
+            "LaxivoBody", parent=base["BodyText"], fontName=FONT, fontSize=9.5,
             leading=15, textColor=colors.HexColor("#26364A"), spaceAfter=7
         ),
         "small": ParagraphStyle(
-            "LaxivoSmall", parent=base["BodyText"], fontSize=8,
+            "LaxivoSmall", parent=base["BodyText"], fontName=FONT, fontSize=8,
             leading=11, textColor=MUTED, spaceAfter=4
         ),
         "formula": ParagraphStyle(
-            "LaxivoFormula", parent=base["BodyText"], fontName="Helvetica-Bold",
+            "LaxivoFormula", parent=base["BodyText"], fontName=FONT_BOLD,
             fontSize=10, leading=16, textColor=NAVY
         ),
         "question": ParagraphStyle(
-            "LaxivoQuestion", parent=base["BodyText"], fontSize=9.5,
+            "LaxivoQuestion", parent=base["BodyText"], fontName=FONT, fontSize=9.5,
             leading=14, textColor=NAVY, spaceAfter=3
         ),
     }
@@ -96,7 +134,7 @@ def add_page_chrome(canvas, doc):
     canvas.line(18 * mm, 14 * mm, width - 18 * mm, 14 * mm)
     canvas.setFont("Helvetica", 8)
     canvas.setFillColor(MUTED)
-    canvas.drawString(18 * mm, 9 * mm, "LAXIVO • Learn with clarity")
+    canvas.drawString(18 * mm, 9 * mm, "LAXIVO • Learn with clarity. Progress with purpose.")
     canvas.drawRightString(width - 18 * mm, 9 * mm, f"Page {doc.page}")
     canvas.restoreState()
 
@@ -151,11 +189,36 @@ def render_blocks(story, blocks, styles):
             story.extend([table, Spacer(1, 8)])
         elif kind == "questions":
             for i, item in enumerate(block.get("items", []), 1):
-                story.append(KeepTogether([
-                    p(f"{i}. {item.get('question', '')}", styles["question"]),
-                    p("Answer: " + item.get("answer", "To be added"), styles["small"])
-                    if block.get("include_answers", False) else Spacer(1, 2)
+                parts = [p(f"{i}. {item.get('question', '')}", styles["question"])]
+                if block.get("include_answers", False) and item.get("answer"):
+                    parts.append(p("Answer: " + item["answer"], styles["formula"]))
+                if block.get("include_answers", False) and item.get("explanation"):
+                    parts.append(p("Explanation: " + item["explanation"], styles["body"]))
+                if len(parts) == 1:
+                    parts.append(Spacer(1, 2))
+                story.append(KeepTogether(parts))
+        elif kind == "diagram":
+            nodes = [str(x) for x in block.get("nodes", [])]
+            cells = []
+            for i, node in enumerate(nodes):
+                cells.append(p(node, styles["formula"]))
+                if i < len(nodes) - 1:
+                    cells.append(p("→", styles["h2"]))
+            if cells:
+                widths = [max(18 * mm, 138 * mm / len(cells))] * len(cells)
+                diagram = Table([cells], colWidths=widths, hAlign="LEFT")
+                diagram.setStyle(TableStyle([
+                    ("BACKGROUND", (0, 0), (-1, -1), PALE),
+                    ("BOX", (0, 0), (-1, -1), 0.6, colors.HexColor("#D6E5F2")),
+                    ("INNERGRID", (0, 0), (-1, -1), 0.5, colors.white),
+                    ("ALIGN", (0, 0), (-1, -1), "CENTER"),
+                    ("VALIGN", (0, 0), (-1, -1), "MIDDLE"),
+                    ("LEFTPADDING", (0, 0), (-1, -1), 5),
+                    ("RIGHTPADDING", (0, 0), (-1, -1), 5),
+                    ("TOPPADDING", (0, 0), (-1, -1), 9),
+                    ("BOTTOMPADDING", (0, 0), (-1, -1), 9),
                 ]))
+                story.extend([diagram, Spacer(1, 8)])
         elif kind == "divider":
             story.extend([Spacer(1, 4), HRFlowable(width="100%", color=colors.HexColor("#D9E3EE")), Spacer(1, 6)])
 
@@ -168,7 +231,7 @@ def build_one(source: Path, data: dict, version: dict):
     out_dir.mkdir(parents=True, exist_ok=True)
     output = out_dir / f"{version_key}.pdf"
     styles = make_styles()
-    doc = SimpleDocTemplate(
+    doc = LaxivoDocTemplate(
         str(output), pagesize=A4, rightMargin=21 * mm, leftMargin=21 * mm,
         topMargin=23 * mm, bottomMargin=21 * mm,
         title=f"{chapter['title']} — {version['label']}",
@@ -183,16 +246,25 @@ def build_one(source: Path, data: dict, version: dict):
         HRFlowable(width="100%", color=BLUE, thickness=2),
         Spacer(1, 8 * mm),
         p(f"{chapter.get('class_level', '')}  •  {chapter.get('subject', '')}  •  {chapter.get('language', 'English')}", styles["subtitle"]),
-        p(version.get("subtitle", "Complete chapter learning material"), styles["subtitle"]),
-        Spacer(1, 30 * mm),
+        p(version.get("subtitle", "Chapter learning material"), styles["subtitle"]),
+        p("Learn with clarity. Progress with purpose.", styles["h2"]),
+        Spacer(1, 24 * mm),
         p("This material is generated from the approved LAXIVO content library.", styles["small"]),
         PageBreak(),
     ]
+    toc = TableOfContents()
+    toc.levelStyles = [
+        ParagraphStyle("TOCLevel0", fontName=FONT_BOLD, fontSize=10, leading=15,
+                       leftIndent=0, firstLineIndent=0, spaceBefore=5),
+        ParagraphStyle("TOCLevel1", fontName=FONT, fontSize=8.5, leading=12,
+                       leftIndent=14, firstLineIndent=0),
+    ]
+    story.extend([p("Contents", styles["h1"]), toc, PageBreak()])
     render_blocks(story, data.get("shared_content", []), styles)
     for section in version.get("sections", []):
         story.append(p(section.get("title", "Section"), styles["h1"]))
         render_blocks(story, section.get("blocks", []), styles)
-    doc.build(story, onFirstPage=add_page_chrome, onLaterPages=add_page_chrome)
+    doc.multiBuild(story, onFirstPage=add_page_chrome, onLaterPages=add_page_chrome)
     return output
 
 
