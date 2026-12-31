@@ -206,6 +206,15 @@ def render_blocks(story, blocks, styles):
                 if len(parts) == 1:
                     parts.append(Spacer(1, 2))
                 story.append(KeepTogether(parts))
+        elif kind == "solutions":
+            for i, item in enumerate(block.get("items", []), 1):
+                parts = []
+                if item.get("answer"):
+                    parts.append(p(f"{i}. Answer: " + item["answer"], styles["formula"]))
+                if item.get("explanation"):
+                    parts.append(p("Explanation: " + item["explanation"], styles["body"]))
+                if parts:
+                    story.append(KeepTogether(parts))
         elif kind == "diagram":
             nodes = [str(x) for x in block.get("nodes", [])]
             rows = []
