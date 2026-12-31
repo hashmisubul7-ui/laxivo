@@ -74,7 +74,8 @@ class LaxivoDocTemplate(SimpleDocTemplate):
         key = f"toc-{self.page}-{abs(hash((text, self.page)))}"
         self.canv.bookmarkPage(key)
         level = 0 if style_name == "LaxivoH1" else 1
-        self.canv.addOutlineEntry(text, key, level=level, closed=False)
+        if level == 0:
+            self.canv.addOutlineEntry(text, key, level=0, closed=False)
         self.notify("TOCEntry", (level, text, self.page, key))
 
 
