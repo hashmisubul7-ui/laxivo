@@ -110,6 +110,17 @@
       "type": "paragraph",
       "title": "Instrument reading basics",
       "text": "For a vernier instrument, the observed reading is commonly obtained from the main-scale reading plus the coinciding vernier division multiplied by the least count, after applying any zero correction. For a screw gauge, the circular-scale contribution is added to the pitch-scale reading, again with zero correction where needed."
+    },
+    {
+      "type": "diagram",
+      "title": "Chapter overview",
+      "nodes": [
+        "Physical quantity",
+        "SI unit",
+        "Measurement",
+        "Dimensions",
+        "Errors & precision"
+      ]
     }
   ],
   "versions": [
@@ -152,21 +163,32 @@
               "type": "questions",
               "items": [
                 {
-                  "question": "A quantity is defined by X = force × velocity. Find its dimensions."
+                  "question": "A quantity is defined by X = force × velocity. Find its dimensions.",
+                  "answer": "[M L^2 T^-3]",
+                  "explanation": "Force has dimensions [M L T^-2] and velocity has [L T^-1]. Multiplying gives [M L^2 T^-3]."
                 },
                 {
-                  "question": "If the time period T of a simple pendulum depends on length l and acceleration due to gravity g as T = k l^a g^b, determine a and b. Assume k is dimensionless."
+                  "question": "If the time period T of a simple pendulum depends on length l and acceleration due to gravity g as T = k l^a g^b, determine a and b. Assume k is dimensionless.",
+                  "answer": "a = 1/2, b = -1/2",
+                  "explanation": "Write [T] = [L]^a[L T^-2]^b = [L]^(a+b)[T]^(-2b). Equating powers gives -2b = 1 and a + b = 0."
                 },
                 {
-                  "question": "Check whether v^2 = u^2 + 2as is dimensionally homogeneous."
+                  "question": "Check whether v^2 = u^2 + 2as is dimensionally homogeneous.",
+                  "answer": "Yes, it is dimensionally homogeneous.",
+                  "explanation": "[v^2] and [u^2] are both [L^2 T^-2]. Also [as] = [L T^-2][L] = [L^2 T^-2]. All terms match."
                 },
                 {
-                  "question": "The radius of a sphere has a maximum percentage error of 2%. Find the approximate maximum percentage error in its volume."
+                  "question": "The radius of a sphere has a maximum percentage error of 2%. Find the approximate maximum percentage error in its volume.",
+                  "answer": "Approximately 6%",
+                  "explanation": "Sphere volume is proportional to r^3. Percentage error in volume is approximately 3 × 2% = 6%."
                 },
                 {
-                  "question": "A measured length is 2.40 cm and another is 1.2 cm. How many significant figures should their product have?"
+                  "question": "A measured length is 2.40 cm and another is 1.2 cm. How many significant figures should their product have?",
+                  "answer": "2 significant figures",
+                  "explanation": "For multiplication, the result is reported to the least number of significant figures in the inputs. 1.2 has two significant figures."
                 }
-              ]
+              ],
+              "include_answers": true
             }
           ]
         },
@@ -245,24 +267,37 @@
               "type": "questions",
               "items": [
                 {
-                  "question": "The SI base unit of amount of substance is: (A) kilogram (B) mole (C) candela (D) kelvin"
+                  "question": "The SI base unit of amount of substance is: (A) kilogram (B) mole (C) candela (D) kelvin",
+                  "answer": "B — mole",
+                  "explanation": "The SI base unit for amount of substance is the mole (mol)."
                 },
                 {
-                  "question": "The dimensional formula of force is: (A) [M L T^-1] (B) [M L T^-2] (C) [M L^2 T^-2] (D) [M L^-1 T^-2]"
+                  "question": "The dimensional formula of force is: (A) [M L T^-1] (B) [M L T^-2] (C) [M L^2 T^-2] (D) [M L^-1 T^-2]",
+                  "answer": "B — [M L T^-2]",
+                  "explanation": "From F = ma: mass contributes [M] and acceleration contributes [L T^-2]."
                 },
                 {
-                  "question": "How many significant figures are present in 0.00450? (A) 2 (B) 3 (C) 4 (D) 5"
+                  "question": "How many significant figures are present in 0.00450? (A) 2 (B) 3 (C) 4 (D) 5",
+                  "answer": "B — 3 significant figures",
+                  "explanation": "In 0.00450, leading zeros are not significant; 4, 5 and the trailing decimal zero are significant."
                 },
                 {
-                  "question": "A speed of 36 km h^-1 is equal to: (A) 5 m s^-1 (B) 10 m s^-1 (C) 18 m s^-1 (D) 20 m s^-1"
+                  "question": "A speed of 36 km h^-1 is equal to: (A) 5 m s^-1 (B) 10 m s^-1 (C) 18 m s^-1 (D) 20 m s^-1",
+                  "answer": "B — 10 m s^-1",
+                  "explanation": "Convert using 36 × 5/18 = 10 m s^-1."
                 },
                 {
-                  "question": "If the measured radius of a sphere has 2% error, the approximate percentage error in its volume is: (A) 2% (B) 4% (C) 6% (D) 8%"
+                  "question": "If the measured radius of a sphere has 2% error, the approximate percentage error in its volume is: (A) 2% (B) 4% (C) 6% (D) 8%",
+                  "answer": "C — 6%",
+                  "explanation": "Volume is proportional to r^3, so approximate percentage error = 3 × 2% = 6%."
                 },
                 {
-                  "question": "Which of the following is dimensionless? (A) Force (B) Strain (C) Pressure (D) Momentum"
+                  "question": "Which of the following is dimensionless? (A) Force (B) Strain (C) Pressure (D) Momentum",
+                  "answer": "B — strain",
+                  "explanation": "Strain is the ratio of change in length to original length, so it is dimensionless."
                 }
-              ]
+              ],
+              "include_answers": true
             }
           ]
         },
