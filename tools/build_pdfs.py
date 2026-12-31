@@ -85,6 +85,10 @@ def make_styles():
             "LaxivoBrand", parent=base["Normal"], fontName=FONT_BOLD,
             fontSize=11, leading=15, textColor=BLUE, spaceAfter=8
         ),
+        "tocTitle": ParagraphStyle(
+            "LaxivoTOCTitle", parent=base["Heading1"], fontName=FONT_BOLD,
+            fontSize=18, leading=23, textColor=NAVY, spaceAfter=9
+        ),
         "cover": ParagraphStyle(
             "LaxivoCover", parent=base["Title"], fontName=FONT_BOLD,
             fontSize=27, leading=33, textColor=NAVY, alignment=TA_LEFT,
@@ -203,25 +207,31 @@ def render_blocks(story, blocks, styles):
                 story.append(KeepTogether(parts))
         elif kind == "diagram":
             nodes = [str(x) for x in block.get("nodes", [])]
-            cells = []
+            rows = []
             for i, node in enumerate(nodes):
-                cells.append(p(node, styles["formula"]))
+                rows.append([p(node, styles["formula"])])
                 if i < len(nodes) - 1:
-                    cells.append(p("→", styles["h2"]))
-            if cells:
-                widths = [max(18 * mm, 138 * mm / len(cells))] * len(cells)
-                diagram = Table([cells], colWidths=widths, hAlign="LEFT")
-                diagram.setStyle(TableStyle([
-                    ("BACKGROUND", (0, 0), (-1, -1), PALE),
-                    ("BOX", (0, 0), (-1, -1), 0.6, colors.HexColor("#D6E5F2")),
-                    ("INNERGRID", (0, 0), (-1, -1), 0.5, colors.white),
-                    ("ALIGN", (0, 0), (-1, -1), "CENTER"),
-                    ("VALIGN", (0, 0), (-1, -1), "MIDDLE"),
-                    ("LEFTPADDING", (0, 0), (-1, -1), 5),
-                    ("RIGHTPADDING", (0, 0), (-1, -1), 5),
-                    ("TOPPADDING", (0, 0), (-1, -1), 9),
-                    ("BOTTOMPADDING", (0, 0), (-1, -1), 9),
-                ]))
+                    rows.append([p("↓", styles["h2"])])
+            if rows:
+                diagram = Table(rows, colWidths=[168 * mm], hAlign="LEFT")
+                commands = [
+                    ("BOX", (0, 0), (0, -1), 0.6, colors.HexColor("#D6E5F2")),
+                    ("ALIGN", (0, 0), (0, -1), "CENTER"),
+                    ("VALIGN", (0, 0), (0, -1), "MIDDLE"),
+                    ("LEFTPADDING", (0, 0), (0, -1), 8),
+                    ("RIGHTPADDING", (0, 0), (0, -1), 8),
+                    ("TOPPADDING", (0, 0), (0, -1), 5),
+                    ("BOTTOMPADDING", (0, 0), (0, -1), 5),
+                ]
+                for row_index in range(0, len(rows), 2):
+                    commands.append(("BACKGROUND", (0, row_index), (0, row_index), PALE))
+                for row_index in range(1, len(rows), 2):
+                    commands.extend([
+                        ("BACKGROUND", (0, row_index), (0, row_index), colors.white),
+                        ("TOPPADDING", (0, row_index), (0, row_index), 0),
+                        ("BOTTOMPADDING", (0, row_index), (0, row_index), 0),
+                    ])
+                diagram.setStyle(TableStyle(commands))
                 story.extend([diagram, Spacer(1, 8)])
         elif kind == "divider":
             story.extend([Spacer(1, 4), HRFlowable(width="100%", color=colors.HexColor("#D9E3EE")), Spacer(1, 6)])
@@ -263,7 +273,7 @@ def build_one(source: Path, data: dict, version: dict):
         ParagraphStyle("TOCLevel1", fontName=FONT, fontSize=8.5, leading=12,
                        leftIndent=14, firstLineIndent=0),
     ]
-    story.extend([p("Contents", styles["h1"]), toc, PageBreak()])
+    story.extend([p("Contents", styles["tocTitle"]), toc, PageBreak()])
     render_blocks(story, data.get("shared_content", []), styles)
     for section in version.get("sections", []):
         story.append(p(section.get("title", "Section"), styles["h1"]))
