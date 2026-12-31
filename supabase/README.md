@@ -24,6 +24,23 @@ This is a database schema foundation only. It does **not** create a live Supabas
 4. Keep the service-role key secret. Never put it in `index.html`, GitHub Pages, or any public JavaScript.
 5. Configure authentication providers and redirect URLs for the LAXIVO GitHub Pages domain before enabling sign-in.
 
+## Content Engine migration
+
+The additive content-engine migration is:
+- `migrations/202612310001_content_engine.sql`
+
+It adds canonical chapters and topics, curriculum mappings, structured reusable content blocks, a question bank, question-to-curriculum mappings, PDF template metadata, and generated-PDF metadata. It does not alter the existing profile, lesson, progress, subscription, or doubt tables.
+
+Apply it only after the initial schema (and the profile sync change, if used) has been applied successfully:
+1. Open Supabase Dashboard → SQL Editor.
+2. Open `migrations/202612310001_content_engine.sql` in this repository.
+3. Copy the full SQL into a new SQL Editor query and run it once.
+4. Confirm the new tables appear under Database → Tables.
+
+The migration enables Row Level Security. Authenticated students can read published content and ready PDF metadata. It deliberately creates no client-side write policies for content authoring or publishing. Those operations must later use trusted admin tooling. Do not put a service-role key in the website.
+
+PDF file bytes are not stored in Supabase Storage by this design. The database stores metadata and a file URL; generated PDFs can initially be hosted as static files and moved to object storage/CDN when usage grows.
+
 ## Next implementation steps
 
 1. Validate this schema in a fresh Supabase project.
