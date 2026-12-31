@@ -81,6 +81,10 @@ class LaxivoDocTemplate(SimpleDocTemplate):
 def make_styles():
     base = getSampleStyleSheet()
     return {
+        "brand": ParagraphStyle(
+            "LaxivoBrand", parent=base["Normal"], fontName=FONT_BOLD,
+            fontSize=11, leading=15, textColor=BLUE, spaceAfter=8
+        ),
         "cover": ParagraphStyle(
             "LaxivoCover", parent=base["Title"], fontName=FONT_BOLD,
             fontSize=27, leading=33, textColor=NAVY, alignment=TA_LEFT,
@@ -240,14 +244,14 @@ def build_one(source: Path, data: dict, version: dict):
     doc.chapter_title = chapter["title"]
     story = [
         Spacer(1, 35 * mm),
-        p("LAXIVO", styles["h2"]),
+        p("LAXIVO", styles["brand"]),
         p(chapter["title"], styles["cover"]),
         p(version["label"], styles["subtitle"]),
         HRFlowable(width="100%", color=BLUE, thickness=2),
         Spacer(1, 8 * mm),
         p(f"{chapter.get('class_level', '')}  •  {chapter.get('subject', '')}  •  {chapter.get('language', 'English')}", styles["subtitle"]),
         p(version.get("subtitle", "Chapter learning material"), styles["subtitle"]),
-        p("Learn with clarity. Progress with purpose.", styles["h2"]),
+        p("Learn with clarity. Progress with purpose.", styles["brand"]),
         Spacer(1, 24 * mm),
         p("This material is generated from the approved LAXIVO content library.", styles["small"]),
         PageBreak(),
