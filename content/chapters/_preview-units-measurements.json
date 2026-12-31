@@ -188,7 +188,7 @@
                   "explanation": "For multiplication, the result is reported to the least number of significant figures in the inputs. 1.2 has two significant figures."
                 }
               ],
-              "include_answers": true
+              "include_answers": false
             }
           ]
         },
@@ -196,13 +196,28 @@
           "title": "JEE practice — answers and reasoning",
           "blocks": [
             {
-              "type": "bullets",
+              "type": "solutions",
               "items": [
-                "1. [M L^2 T^-3]. Force [M L T^-2] multiplied by velocity [L T^-1].",
-                "2. a = 1/2 and b = -1/2. Equate powers in [T] = [L]^a [L T^-2]^b.",
-                "3. Yes. Each term has dimensions [L^2 T^-2].",
-                "4. Approximately 6%, because volume is proportional to r^3.",
-                "5. Two significant figures, because 1.2 has two significant figures."
+                {
+                  "answer": "[M L² T⁻³]",
+                  "explanation": "Force has dimensions [M L T⁻²] and velocity has [L T⁻¹]. Multiplying gives [M L² T⁻³]."
+                },
+                {
+                  "answer": "a = 1/2, b = −1/2",
+                  "explanation": "Write [T] = [L]^a[L T⁻²]^b = [L]^(a+b)[T]^(−2b). Equating powers gives −2b = 1 and a + b = 0."
+                },
+                {
+                  "answer": "Yes, it is dimensionally homogeneous.",
+                  "explanation": "[v²] and [u²] are both [L² T⁻²]. Also [as] = [L T⁻²][L] = [L² T⁻²]. All terms match."
+                },
+                {
+                  "answer": "Approximately 6%",
+                  "explanation": "Sphere volume is proportional to r³. Percentage error in volume is approximately 3 × 2% = 6%."
+                },
+                {
+                  "answer": "2 significant figures",
+                  "explanation": "For multiplication, the result is reported to the least number of significant figures in the inputs. 1.2 has two significant figures."
+                }
               ]
             }
           ]
@@ -297,7 +312,7 @@
                   "explanation": "Strain is the ratio of change in length to original length, so it is dimensionless."
                 }
               ],
-              "include_answers": true
+              "include_answers": false
             }
           ]
         },
@@ -305,14 +320,32 @@
           "title": "NEET practice — answer key",
           "blocks": [
             {
-              "type": "bullets",
+              "type": "solutions",
               "items": [
-                "1. B — mole.",
-                "2. B — [M L T^-2], from F = ma.",
-                "3. B — 3 significant figures: 4, 5 and the final 0.",
-                "4. B — 36 × 5/18 = 10 m s^-1.",
-                "5. C — volume is proportional to r^3, so 3 × 2% = 6%.",
-                "6. B — strain is a ratio of two lengths and is dimensionless."
+                {
+                  "answer": "B — mole",
+                  "explanation": "The SI base unit for amount of substance is the mole (mol)."
+                },
+                {
+                  "answer": "B — [M L T⁻²]",
+                  "explanation": "From F = ma: mass contributes [M] and acceleration contributes [L T⁻²]."
+                },
+                {
+                  "answer": "B — 3 significant figures",
+                  "explanation": "In 0.00450, leading zeros are not significant; 4, 5 and the trailing decimal zero are significant."
+                },
+                {
+                  "answer": "B — 10 m s⁻¹",
+                  "explanation": "Convert using 36 × 5/18 = 10 m s⁻¹."
+                },
+                {
+                  "answer": "C — 6%",
+                  "explanation": "Volume is proportional to r³, so approximate percentage error = 3 × 2% = 6%."
+                },
+                {
+                  "answer": "B — strain",
+                  "explanation": "Strain is the ratio of change in length to original length, so it is dimensionless."
+                }
               ]
             }
           ]
