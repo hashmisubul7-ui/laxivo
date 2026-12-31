@@ -1,0 +1,34 @@
+name: Build LAXIVO PDFs
+
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - "content/chapters/**/*.json"
+      - "tools/build_pdfs.py"
+      - "requirements-pdf.txt"
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Install PDF engine
+        run: pip install -r requirements-pdf.txt
+      - name: Generate approved PDFs
+        run: python tools/build_pdfs.py
+      - name: Upload generated PDFs
+        uses: actions/upload-artifact@v4
+        with:
+          name: laxivo-pdfs
+          path: dist/pdfs/
+          if-no-files-found: warn
+          retention-days: 14
